@@ -1,0 +1,23 @@
+{% extends 'main_app/base.html' %}
+{% load fees_tags %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  {% include 'fees/_nav.html' %}
+  <div class="card"><div class="card-body">
+    <p>Dues each student carries over from the old system: one row per student per fee head, at most {{ max_rows }} rows per file.
+      Everything is checked before anything is saved, and the file is imported all or nothing.
+      <a href="{% url 'fees_opening_template' %}">Download the template</a>.</p>
+    <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}{% include 'fees/_fields.html' %}
+      <button class="btn btn-primary">Check the file</button></form>
+  </div></div>
+  <div class="card"><div class="card-header"><h5 class="mb-0">Imports</h5></div><div class="card-body table-responsive">
+    <table class="table table-sm"><thead><tr><th>When</th><th>File</th><th>Rows</th><th class="text-right">Total (Rs)</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>
+    {% for b in imports %}<tr><td>{{ b.created_at|date:"j M Y H:i" }} by {{ b.imported_by.get_full_name|default:"-" }}</td><td>{{ b.file_name }}</td>
+      <td>{{ b.rows }}</td><td class="text-right">{{ b.total|rupees }}</td><td>{{ b.due_date }}{% if b.charges_fine %} (with fine){% endif %}</td>
+      <td>{{ b.get_status_display }}{% if b.rolled_back_at %} on {{ b.rolled_back_at|date:"j M Y" }}{% endif %}</td>
+      <td>{% if b.status == 'applied' %}<form method="post" action="{% url 'fees_opening_rollback' b.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Roll back</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7">No opening balances imported yet.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+</div></section>
+{% endblock content %}

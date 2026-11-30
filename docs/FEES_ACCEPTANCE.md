@@ -195,5 +195,14 @@ Checkout signature, test keys on a live server).
 Money paid online beyond what is due now (because it was paid at the counter meanwhile) is credited in full: what is due
 is allocated, the rest shows on the receipt as excess and on the reconciliation page, to be refunded in Razorpay.
 
-**Not done:** check 8 (opening-balance import) and a real payment through Razorpay's own test mode, which needs the
+**Check 8, opening balances, built 2026-11-30 (branch `feat/opening-balances`):** Fees > Opening balances (college admin
+only). Template download; one row per student per head (`roll_number` or `email`, `head`, `amount`, optional `note`), at most
+2,000 rows, read with the bulk import's safe reader. Every row is checked and listed with its problems (unknown student or
+head, deactivated student, batch without a fee structure, bad amount, the same student and head twice in the file or already
+imported); the file is applied all or nothing after a preview. Each import gets an "Opening balance" instalment per
+structure, due on the date chosen at upload, with or without the structure's late fine (default: without). Concessions and
+charging a structure never touch it, and it cannot be edited. Rolling back reverses the charges and is refused once a
+payment, fine, waiver or concession has touched them. 8 tests (`fees/tests/test_opening.py`).
+
+**Not done:** a real payment through Razorpay's own test mode, which needs the
 college's Razorpay test keys; everything above runs against a stand-in for Razorpay.

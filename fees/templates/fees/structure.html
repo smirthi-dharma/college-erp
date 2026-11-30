@@ -11,7 +11,8 @@
   </div></div>
   {% for i in instalments %}<div class="card"><div class="card-header d-flex justify-content-between">
       <h5 class="mb-0">{{ i.obj.name }} <small class="text-muted">due {{ i.obj.due_date }}</small></h5>
-      {% if i.locked %}<span class="badge badge-secondary" title="Students are charged: amounts are fixed">Charged, locked</span>
+      {% if i.obj.is_opening %}<span class="badge badge-info">Opening balances (imported)</span>
+      {% elif i.locked %}<span class="badge badge-secondary" title="Students are charged: amounts are fixed">Charged, locked</span>
       {% else %}<a class="btn btn-sm btn-info" href="{% url 'fees_instalment_edit' i.obj.pk %}">Edit</a>{% endif %}</div>
     <div class="card-body table-responsive"><table class="table table-sm mb-0"><tbody>
       {% for a in i.amounts %}<tr><td>{{ a.head }}{% if a.head.optional %} <small class="text-muted">(optional)</small>{% endif %}</td><td class="text-right">{{ a.amount|rupees }}</td></tr>{% endfor %}

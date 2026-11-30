@@ -65,7 +65,8 @@ def apply_structure(structure, user, students=None):
     to the new charges. Returns the number of charge rows added.
     """
     students = list(students if students is not None else students_of_structure(structure))
-    amounts = list(InstalmentAmount.objects.filter(instalment__structure=structure).select_related('instalment', 'head'))
+    amounts = list(InstalmentAmount.objects.filter(instalment__structure=structure, instalment__is_opening=False)
+                   .select_related('instalment', 'head'))
     existing = set(L.objects.filter(instalment__structure=structure, kind=L.CHARGE, student__in=students, reverses__isnull=True)
                    .values_list('student_id', 'instalment_id', 'head_id'))
     optional = set(OptionalHead.objects.filter(student__in=students).values_list('student_id', 'head_id'))
@@ -90,7 +91,8 @@ def apply_structure(structure, user, students=None):
 @transaction.atomic
 def apply_concession(concession, user):
     """Add the concession's ledger rows for every matching charge that does not have them yet. Never more than the charge."""
-    charges = L.objects.filter(student_id=concession.student_id, kind=L.CHARGE, reverses__isnull=True, reversed_by__isnull=True)
+    charges = L.objects.filter(student_id=concession.student_id, kind=L.CHARGE, reverses__isnull=True, reversed_by__isnull=True,
+                               instalment__is_opening=False)  # carried-over dues are already net of any old concession
     if concession.head_id:
         charges = charges.filter(head_id=concession.head_id)
     if concession.instalment_id:
@@ -215,7 +217,7 @@ def dues_for_students(student_ids, day=None, head_id=None):
     for sid in student_ids:
         items = sorted(per.get(sid, {}).values(), key=lambda d: (d.instalment.due_date, d.instalment.structure_id, d.instalment.number))
         for d in items:
-            if d.principal_due > 0:
+            if d.principal_due > 0 and d.instalment.charges_fine:
                 accrued = d.instalment.structure.fine_on(d.instalment.due_date, day)
                 d.fine_pending = max(0, accrued - d.fine_frozen - d.waived)
             if head_id is not None:

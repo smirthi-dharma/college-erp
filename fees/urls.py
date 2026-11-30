@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import online_views, views
+from . import online_views, opening_views, views
 
 urlpatterns = [
     path('fees/', views.fees_home, name='fees_home'),
@@ -42,4 +42,9 @@ urlpatterns = [
     path('fees/receipts/<int:pk>/refund/', online_views.refund, name='fees_refund'),
     path('fees/reconcile/', online_views.reconcile, name='fees_reconcile'),
     path('pay/<str:token>/', online_views.parent_pay, name='fees_parent_pay'),
+    path('fees/opening/', opening_views.opening_home, name='fees_opening'),
+    path('fees/opening/confirm/', opening_views.opening_confirm, name='fees_opening_confirm'),
+    path('fees/opening/problems.xlsx', opening_views.opening_errors, name='fees_opening_errors'),
+    path('fees/opening/template.xlsx', opening_views.opening_template, name='fees_opening_template'),
+    path('fees/opening/<int:pk>/rollback/', opening_views.opening_rollback, name='fees_opening_rollback'),
 ]
