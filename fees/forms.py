@@ -49,7 +49,7 @@ class HeadForm(StyledModelForm):
 class SettingsForm(StyledModelForm):
     class Meta:
         model = FeeSettings
-        fields = ['receipt_prefix', 'college_address']
+        fields = ['receipt_prefix', 'college_address', 'parent_links']
 
 
 class StructureForm(StyledForm):
@@ -99,7 +99,7 @@ class InstalmentForm(StyledForm):
 
 class PaymentForm(StyledForm):
     amount = RupeeField(label='Amount (Rs)')
-    mode = forms.ChoiceField(choices=Receipt.MODES)
+    mode = forms.ChoiceField(choices=Receipt.COUNTER_MODES)
     reference = forms.CharField(max_length=100, required=False, label='Cheque / DD / transaction number')
     paid_on = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}), label='Paid on')
 

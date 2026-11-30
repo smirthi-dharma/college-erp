@@ -1,0 +1,15 @@
+{% extends 'fees/public_base.html' %}
+{% load static fees_tags %}
+{% block title %}Pay online{% endblock %}
+{% block content %}
+  {% if mode == 'test' %}<div class="alert warn">TEST MODE: no real money moves.</div>{% endif %}
+  <p>{{ student.admin.first_name }} {{ student.admin.last_name }}{% if student.roll_number %} (roll no. {{ student.roll_number }}){% endif %}</p>
+  <div class="amount">Rs {{ order.amount|rupees }}</div>
+  <div id="rzp" data-key="{{ key_id }}" data-order="{{ order.order_id }}" data-amount="{{ order.amount }}" data-college="{{ request.tenant.name }}"
+       data-description="Fees" data-callback="{{ callback }}" data-name="{{ student.admin.first_name }} {{ student.admin.last_name }}"></div>
+  <button id="rzp-pay" class="btn" type="button">Pay Rs {{ order.amount|rupees }}</button>
+  <p><a href="{{ back }}">Back</a></p>
+  <p class="note">The payment goes straight to {{ request.tenant.name }}'s own Razorpay account.</p>
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+  <script src="{% static 'fees/checkout.js' %}" defer></script>
+{% endblock %}

@@ -114,3 +114,29 @@ class SeedDemoTests(TwoCollegeTestCase):
         self.assertEqual(self.snapshot(self.college_a), before_a)
         self.assertEqual(self.snapshot(self.college_b), before_b)
         connection.set_schema_to_public()
+
+
+class SeedDemoFeesTests(TwoCollegeTestCase):
+    """Fees demo data (docs/FEES_ACCEPTANCE.md check 28): added once, never paid twice."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.demo = _make_college(SCHEMA, 'Seed test college', 'seedtest.testserver')
+        super().setUpClass()
+
+    def test_fees_are_seeded_once(self):
+        from fees import services
+        from fees.models import Concession, FeeStructure, LedgerEntry, Receipt
+        from main_app.models import CustomUser
+        seed()
+        with tenant_context(self.demo):
+            counts = (FeeStructure.objects.count(), Receipt.objects.count(), Concession.objects.filter(status='approved').count(),
+                      LedgerEntry.objects.count())
+            self.assertEqual(counts[:3], (1, 3, 1))
+            self.assertTrue(CustomUser.objects.filter(email='accounts@%s.in' % SCHEMA, user_type='6').exists())
+            rows, totals = services.dues_report()
+            self.assertGreater(totals['overdue'], 0)  # instalment 1 is overdue for the students who have not paid it
+        seed()
+        with tenant_context(self.demo):
+            self.assertEqual((FeeStructure.objects.count(), Receipt.objects.count(), Concession.objects.filter(status='approved').count(),
+                              LedgerEntry.objects.count()), counts)

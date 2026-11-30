@@ -20,7 +20,9 @@
     <table class="table table-sm mt-2"><thead><tr><th>Instalment</th><th>For</th><th class="text-right">Rs</th></tr></thead><tbody>
       {% for inst, head, amount in lines %}<tr><td>{{ inst }}</td><td>{{ head }}</td><td class="text-right">{{ amount|rupees }}</td></tr>{% endfor %}
       <tr><th colspan="2">Total</th><th class="text-right" id="receipt-total">{{ receipt.amount|rupees }}</th></tr></tbody></table>
+    {% if receipt.excess %}<p>Paid beyond what was due: Rs {{ receipt.excess|rupees }} (to be refunded by the college).</p>{% endif %}
     {% if waived %}<p>Late fine waived: Rs {{ waived|rupees }}</p>{% endif %}
+    {% for r in refunds %}<p>Refunded on {{ r.created_at|date:"j M Y" }}: Rs {{ r.amount|rupees }}{% if r.refund_id %} (Razorpay {{ r.refund_id }}){% elif r.reference %} ({{ r.reference }}){% endif %}</p>{% endfor %}
     <p>Balance due after this receipt: Rs {{ balance_after|rupees }}</p>
     <p class="text-muted small mb-0">Received by {{ receipt.received_by.get_full_name|default:"-" }}. This is a computer-generated receipt.</p>
   </div></div>
@@ -33,7 +35,12 @@
         <form method="post" action="{% url 'fees_receipt_bounce' receipt.pk %}" class="form-inline mt-2">{% csrf_token %}
           <input name="note" class="form-control mr-2" placeholder="Why it bounced" required><button class="btn btn-danger">Mark bounced</button></form>
       </div></div>{% endif %}
-      {% if user.user_type == '1' and receipt.counts %}<div class="card"><div class="card-body">
+      {% if user.user_type == '1' and receipt.counts %}<div class="card"><div class="card-header"><h6 class="mb-0">Record a refund</h6></div><div class="card-body">
+        <form method="post" action="{% url 'fees_refund' receipt.pk %}" novalidate>{% csrf_token %}{% with form=refund_form %}{% include 'fees/_fields.html' %}{% endwith %}
+          <button class="btn btn-outline-warning">Record refund</button></form>
+        {% if receipt.mode == 'online' %}<small class="text-muted">Online refunds made in the Razorpay dashboard are recorded here by themselves.</small>{% endif %}
+      </div></div>{% endif %}
+      {% if user.user_type == '1' and receipt.counts and receipt.mode != 'online' %}<div class="card"><div class="card-body">
         <form method="post" action="{% url 'fees_receipt_cancel' receipt.pk %}" class="form-inline">{% csrf_token %}
           <input name="note" class="form-control mr-2" placeholder="Reason for cancelling" required><button class="btn btn-outline-danger">Cancel receipt</button></form>
       </div></div>{% endif %}

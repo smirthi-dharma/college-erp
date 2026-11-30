@@ -1,0 +1,18 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  {% include 'fees/_nav.html' %}
+  <div class="card"><div class="card-body">
+    <p>Payments go straight into the college's own Razorpay account. This server accepts <strong>{{ allowed }}</strong> keys only.</p>
+    {% if saved.key_id_last4 %}<p id="saved-keys">Saved: <strong>{{ saved.mode }}</strong> key id ending {{ saved.key_id_last4 }}, secret ending {{ saved.secret_last4 }},
+      webhook secret {% if saved.webhook_last4 %}ending {{ saved.webhook_last4 }}{% else %}<strong>not set</strong>{% endif %}.</p>
+    {% else %}<p class="text-muted">No keys saved yet: online payment is off.</p>{% endif %}
+    <p>In the Razorpay dashboard, add a webhook to <code>{{ webhook_url }}</code> with the events <code>payment.captured</code>,
+      <code>order.paid</code>, <code>payment.failed</code> and <code>refund.processed</code>, and enter its secret below.</p>
+  </div></div>
+  <div class="card"><div class="card-header"><h5 class="mb-0">Save keys</h5></div><div class="card-body">
+    <form method="post" novalidate autocomplete="off">{% csrf_token %}{% include 'fees/_fields.html' %}<button class="btn btn-primary">Check with Razorpay and save</button></form>
+  </div></div>
+</div></section>
+{% endblock content %}

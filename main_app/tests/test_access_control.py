@@ -22,7 +22,10 @@ FRAMEWORK_MODULES = ('django.contrib.admin', 'django.contrib.auth.views', 'djang
 # The ONLY pages reachable without logging in. Adding a public page means adding it here on purpose.
 EXPECTED_PUBLIC_VIEWS = {'login_page', 'user_login', 'accounts/login/',
                          'whatsapp_webhook',  # Meta's callback: no login, protected by its signature check
-                         'pwa_manifest', 'pwa_service_worker', 'pwa_offline'}  # a browser fetches these without a session
+                         'pwa_manifest', 'pwa_service_worker', 'pwa_offline',  # a browser fetches these without a session
+                         'fees_razorpay_webhook',  # Razorpay's callback: no login, protected by the college's webhook secret
+                         'fees_online_callback',  # the browser coming back from Razorpay Checkout: checked by the payment signature
+                         'fees_parent_pay'}  # a parent's one-time payment link: the unguessable token is the key
 
 
 ADMIN_PREFIX = '/platform-admin/'  # the 2FA, platform-staff-only Django admin (tested in test_admin_2fa.py)
@@ -249,13 +252,18 @@ class StaffObjectAccessTests(WorldTestCase):
             'offering': self.sub2}).status_code, 200)
 
 
+# Called by another service, not by our own forms, so they carry no CSRF token. Each checks a signature instead and changes
+# nothing without a valid one (fees/tests/test_online.py, messaging/tests).
+SIGNATURE_CHECKED = {'fees_razorpay_webhook', 'fees_online_callback'}
+
+
 class CsrfTests(WorldTestCase):
     def test_every_post_without_a_csrf_token_is_rejected_for_every_role(self):
         bad = []
         for user in (self.admin, self.staff1, self.stud1):
             client = self.as_user(user, enforce_csrf_checks=True)
-            for path, _view, _name in all_routes():
-                if '/logout' in path:
+            for path, _view, name in all_routes():
+                if '/logout' in path or name in SIGNATURE_CHECKED:
                     continue
                 resp = client.post(path, {})
                 if resp.status_code != 403:

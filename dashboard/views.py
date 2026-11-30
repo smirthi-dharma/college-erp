@@ -1,5 +1,6 @@
 """The principal dashboard (college admin and Management, read-only) and the pages where the college admin manages Management users."""
 import io
+from decimal import Decimal
 
 from django.contrib import messages
 from django.http import Http404, HttpResponse
@@ -74,7 +75,14 @@ def principal_export(request):
     sheet.append(['Students OK', shortage['ok']])
     sheet.append(['Students with no classes yet', shortage['no_data']])
     sheet.append(['Guardians with consent (yes / no / not asked)', '%s / %s / %s' % (consent['yes'], consent['no'], consent['unknown'])])
-    sheet.append(['Fees', 'Not available yet'])
+    fees = data['fees']
+    if fees['students']:
+        sheet.append(['Fees collected this term (Rs)', Decimal(fees['collected']) / 100])
+        sheet.append(['Fees due today (Rs)', Decimal(fees['due']) / 100])
+        sheet.append(['Fees overdue (Rs)', Decimal(fees['overdue']) / 100])
+        sheet.append(['Students with overdue fees', fees['overdue_students']])
+    else:
+        sheet.append(['Fees', 'No fees charged yet'])
 
     unmarked = book.create_sheet('Sections not marked')
     unmarked.append(['Programme', 'Section', 'Teachers'])

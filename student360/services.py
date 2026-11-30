@@ -108,6 +108,9 @@ def build(viewer, student):
         'changes': [],
         'initials': ((student.admin.first_name[:1] + student.admin.last_name[:1]) or '?').upper(),
     }
+    if role in FULL_VIEW or role == STUDENT_ROLE:  # teachers see no fees
+        from fees.services import total_due
+        ctx['fees'] = {'due': total_due(student), 'receipts': list(student.receipts.order_by('-created_at')[:5])}
     if role in FULL_VIEW:
         ctx['changes'] = list(AuditLog.objects.filter(
             Q(model_label='main_app.Student', object_pk=str(student.pk))

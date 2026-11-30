@@ -7,5 +7,7 @@
   <a class="btn btn-sm btn-outline-primary" href="{% url 'fees_dues' %}">Dues report</a>
   <a class="btn btn-sm btn-outline-primary" href="{% url 'fees_day' %}">Day-end</a>
   {% if user.user_type == '1' %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'fees_settings' %}">Receipt settings</a>
-  <a class="btn btn-sm btn-outline-secondary" href="{% url 'fees_users' %}">Accounts users</a>{% endif %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'fees_users' %}">Accounts users</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'fees_keys' %}">Online payments</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'fees_reconcile' %}">Reconcile</a>{% endif %}
 </p>

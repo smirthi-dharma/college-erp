@@ -190,8 +190,10 @@ class ContentTests(Student360Base):
         me = self.as_user(new).get('/students/me/')
         self.assertEqual(me.status_code, 200)
 
-    def test_13_fees_placeholder(self):
-        self.assertIn('Fees module not built yet', self.text(self.admin, self.stud1))
+    def test_13_fees_card_for_admin_and_the_student_not_for_teachers(self):
+        self.assertIn('Due today: <strong>Rs 0</strong>', self.text(self.admin, self.stud1))
+        self.assertIn('id="fees-card"', self.as_user(self.stud1).get('/students/me/').content.decode())
+        self.assertNotIn('id="fees-card"', self.text(self.staff1, self.stud1))
 
     def test_20_student_page_links_to_existing_pages(self):
         me = self.as_user(self.stud1).get('/students/me/').content.decode()

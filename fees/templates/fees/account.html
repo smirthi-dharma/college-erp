@@ -21,6 +21,12 @@
 
   {% with today=today %}{% include 'fees/_dues_table.html' %}{% endwith %}
 
+  {% if total_due > 0 %}<div class="card"><div class="card-header"><h5 class="mb-0">Payment link for a parent</h5></div><div class="card-body">
+    <p class="mb-2">A one-time link, valid 7 days, that shows only the student's name, roll number and the amount due. Send it to the parent yourself (WhatsApp sending comes with fee reminders).</p>
+    {% for l in links %}<p class="mb-1 small">Open link made {{ l.created_at|date:"j M" }} for Rs {{ l.amount|rupees }}, expires {{ l.expires_at|date:"j M" }}.</p>{% endfor %}
+    <form method="post" action="{% url 'fees_make_link' student.pk %}">{% csrf_token %}<button class="btn btn-outline-primary">Make a payment link</button></form>
+  </div></div>{% endif %}
+
   {% if structure %}<form method="post" action="{% url 'fees_student_charge' student.pk %}" class="mb-3">{% csrf_token %}
     <button class="btn btn-outline-secondary btn-sm">Charge this student from {{ structure.name }}</button></form>{% endif %}
 

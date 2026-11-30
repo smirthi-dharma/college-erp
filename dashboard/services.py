@@ -95,5 +95,7 @@ def consent_coverage():
 def tiles(term, now=None):
     now = timezone.localtime(now or timezone.now())
     today = now.date()
+    from fees.services import summary_for_dashboard
     return {'term': term, 'today': today, 'as_of': now, 'attendance': attendance_today(term, today),
-            'sections': sections_not_marked(term, today), 'shortage': shortage(term), 'consent': consent_coverage()}
+            'sections': sections_not_marked(term, today), 'shortage': shortage(term), 'consent': consent_coverage(),
+            'fees': summary_for_dashboard(term, today)}

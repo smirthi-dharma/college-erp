@@ -7,6 +7,7 @@ Rules (docs/FEES_ACCEPTANCE.md):
 * D7  a payment goes to the oldest due instalment first; within an instalment the fine first, then heads in head order.
 * D11 receipt numbers: per college, per financial year (April-March), no gaps.
 """
+import datetime
 from collections import defaultdict
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
@@ -282,18 +283,22 @@ def record_payment(student, amount, mode, paid_on, user, reference=''):
         raise FeeError('Enter an amount above zero.')
     if paid_on > timezone.localdate():
         raise FeeError('The payment date cannot be in the future.')
-    if mode not in dict(Receipt.MODES):
+    if mode not in dict(Receipt.COUNTER_MODES):
         raise FeeError('Choose how the money was paid.')
     reference = (reference or '').strip()
     if mode in Receipt.NEEDS_REFERENCE and not reference:
         raise FeeError('Enter the cheque, DD or transaction reference number.')
     Student.objects.select_for_update().filter(pk=student.pk).first()  # one payment per student at a time
     parts = allocate(dues_for(student, paid_on), amount)
+    return _issue_receipt(student, parts, amount, mode, reference, paid_on, user,
+                          Receipt.PENDING if mode in Receipt.NEEDS_CLEARANCE else Receipt.CLEARED)
+
+
+def _issue_receipt(student, parts, amount, mode, reference, paid_on, user, status, excess=0):
     year, number = _next_number(paid_on)
     receipt = Receipt.objects.create(
         financial_year=year, number=number, prefix=FeeSettings.current().receipt_prefix, student=student, mode=mode,
-        reference=reference, amount=amount, paid_on=paid_on, received_by=user,
-        status=Receipt.PENDING if mode in Receipt.NEEDS_CLEARANCE else Receipt.CLEARED)
+        reference=reference, amount=amount, excess=excess, paid_on=paid_on, received_by=user, status=status)
     now, rows = timezone.now(), []
     for instalment, head, paise in parts:
         common = dict(student=student, instalment=instalment, receipt=receipt, on_date=paid_on, created_by=user, created_at=now)
@@ -353,6 +358,8 @@ def mark_bounced(receipt, user, note):
 @transaction.atomic
 def cancel_receipt(receipt, user, note):
     receipt = _locked(receipt)
+    if receipt.mode == Receipt.ONLINE:
+        raise FeeError('An online payment cannot be cancelled here. Refund it in the Razorpay dashboard; the refund is then recorded here.')
     if receipt.status not in (Receipt.CLEARED, Receipt.PENDING):
         raise FeeError('This receipt is already %s.' % receipt.get_status_display().lower())
     if not (note or '').strip():
@@ -432,3 +439,158 @@ def day_collection(day):
 def structure_locked_instalments(structure):
     return charged_instalment_ids(structure)
 
+
+
+# --- online payments (Razorpay) ---------------------------------------------------------------------------------------
+
+def total_due(student, day=None):
+    return sum(d.total_due for d in dues_for(student, day))
+
+
+@transaction.atomic
+def start_order(student, amount, user=None, link=None):
+    """Create a Razorpay order for up to what is due today. Returns (OnlineOrder, Credentials)."""
+    from . import razorpay
+    from .models import OnlineOrder
+    due = total_due(student)
+    if amount <= 0 or amount < 100:
+        raise FeeError('Pay at least Rs 1.')
+    if amount > due:
+        raise FeeError('That is more than what is due today (Rs %s).' % _r(due))
+    creds = razorpay.credentials()
+    order = razorpay.create_order(amount, 'student-%s' % student.pk, {'student_id': str(student.pk), 'roll': student.roll_number or ''})
+    if order.get('amount') != amount or not order.get('id'):
+        raise FeeError('Razorpay returned an unexpected order. Nothing was charged; please try again.')
+    return OnlineOrder.objects.create(order_id=order['id'], student=student, amount=amount, link=link, started_by=user,
+                                      mode=creds.mode), creds
+
+
+@transaction.atomic
+def credit_order(order_id, payment_id, amount, status='captured', source=''):
+    """Credit a captured payment once. Returns the receipt, or None (unknown order, not captured, or amount mismatch).
+
+    Safe to call any number of times and in any order (browser return, webhook, both): the order row is locked and a
+    paid order is never credited again (check 11). A payment for more than is due now (paid at the counter meanwhile)
+    is credited in full: what is due is allocated and the rest is shown on the receipt as excess, to be refunded.
+    """
+    from .models import OnlineOrder, PayLink
+    order = OnlineOrder.objects.select_for_update().filter(order_id=order_id).first()
+    if order is None:
+        return None
+    if order.status == OnlineOrder.PAID:
+        return order.receipt
+    if status != 'captured':
+        return None
+    if int(amount) != order.amount:
+        order.status, order.payment_id = OnlineOrder.MISMATCH, payment_id
+        order.note = 'Razorpay reported Rs %s for an order of Rs %s (%s). Not credited; check it in the Razorpay dashboard.' % (
+            _r(int(amount)), _r(order.amount), source)
+        order.save()
+        return None
+    student = Student.objects.select_for_update().get(pk=order.student_id)
+    today = timezone.localdate()
+    allocatable = min(order.amount, total_due(student, today))
+    parts = allocate(dues_for(student, today), allocatable) if allocatable > 0 else []
+    receipt = _issue_receipt(student, parts, order.amount, Receipt.ONLINE, payment_id, today, None, Receipt.CLEARED,
+                             excess=order.amount - allocatable)
+    order.status, order.payment_id, order.receipt = OnlineOrder.PAID, payment_id, receipt
+    order.note = source
+    order.save()
+    if order.link_id:
+        link = PayLink.objects.select_for_update().get(pk=order.link_id)
+        if link.used_at is None:
+            link.used_at = timezone.now()
+            link.save()
+    return receipt
+
+
+@transaction.atomic
+def fail_order(order_id, reason):
+    from .models import OnlineOrder
+    order = OnlineOrder.objects.select_for_update().filter(order_id=order_id).first()
+    if order is not None and order.status == OnlineOrder.CREATED:
+        order.status, order.note = OnlineOrder.FAILED, (reason or 'Payment failed')[:300]
+        order.save()
+    return order
+
+
+@transaction.atomic
+def record_refund(receipt, amount, user=None, refund_id=None, reference='', reason=''):
+    """Record money given back. Idempotent for Razorpay refunds (same refund id). Returns the Refund.
+
+    A refund first uses up the receipt's excess; anything beyond it puts that much back as due, undoing the receipt's
+    allocation from the last part backwards (head payments first, the fine last).
+    """
+    from .models import Refund
+    if refund_id:
+        existing = Refund.objects.filter(refund_id=refund_id).first()
+        if existing:
+            return existing
+    receipt = _locked(receipt)
+    if receipt.status not in (Receipt.CLEARED, Receipt.PENDING):
+        raise FeeError('This receipt is %s; there is nothing to refund.' % receipt.get_status_display().lower())
+    refunded = sum(r.amount for r in receipt.refunds.all())
+    if amount <= 0 or refunded + amount > receipt.amount:
+        raise FeeError('At most Rs %s of this receipt can still be refunded.' % _r(receipt.amount - refunded))
+    if not refund_id and not (reference or '').strip():
+        raise FeeError('Enter the refund reference (cheque number, UTR, or Razorpay refund id).')
+    excess_left = max(0, receipt.excess - refunded)
+    beyond = max(0, amount - excess_left)
+    if beyond:
+        rows, now = [], timezone.now()
+        given = sum(e.amount for e in receipt.entries.filter(kind=L.PAYMENT, note__startswith='Refund'))  # earlier refunds
+        originals = receipt.entries.filter(kind=L.PAYMENT, reverses__isnull=True).exclude(note__startswith='Refund').order_by('-pk')
+        for entry in originals:  # last allocated first
+            available = -entry.amount
+            skip = min(available, given)
+            given, available = given - skip, available - skip
+            if available <= 0:
+                continue
+            give_back = min(available, beyond)
+            rows.append(L(student_id=entry.student_id, instalment_id=entry.instalment_id, head_id=entry.head_id, kind=L.PAYMENT,
+                          amount=give_back, receipt=receipt, on_date=timezone.localdate(), created_by=user, created_at=now,
+                          note='Refund %s' % (refund_id or reference)))
+            beyond -= give_back
+            if beyond <= 0:
+                break
+        bulk_create_audited(L, rows)
+    return Refund.objects.create(receipt=receipt, amount=amount, refund_id=refund_id or None, reference=(reference or '').strip(),
+                                 reason=(reason or '').strip(), recorded_by=user)
+
+
+def make_link(student, user, days=7):
+    import secrets
+
+    from .models import PayLink
+    due = total_due(student)
+    if due <= 0:
+        raise FeeError('Nothing is due, so there is nothing to pay.')
+    return PayLink.objects.create(token=secrets.token_urlsafe(32), student=student, amount=due, created_by=user,
+                                  expires_at=timezone.now() + datetime.timedelta(days=days))
+
+
+def reconcile(start_day, end_day):
+    """Compare captured Razorpay payments with our online receipts for a date range (check 22)."""
+    from . import razorpay
+    start = int(datetime.datetime.combine(start_day, datetime.time.min, tzinfo=timezone.get_current_timezone()).timestamp())
+    end = int(datetime.datetime.combine(end_day, datetime.time.max, tzinfo=timezone.get_current_timezone()).timestamp())
+    theirs = {p['id']: p for p in razorpay.list_payments(start, end) if p.get('status') in ('captured', 'refunded')}
+    ours = {r.reference: r for r in Receipt.objects.filter(mode=Receipt.ONLINE, paid_on__range=(start_day, end_day))
+            .select_related('student__admin')}
+    matched = [(ours[k], theirs[k]) for k in sorted(set(ours) & set(theirs))]
+    amount_differs = [(r, p) for r, p in matched if p.get('amount') != r.amount]
+    return {'matched': [m for m in matched if m not in amount_differs], 'amount_differs': amount_differs,
+            'only_razorpay': [theirs[k] for k in sorted(set(theirs) - set(ours))],
+            'only_ours': [ours[k] for k in sorted(set(ours) - set(theirs))]}
+
+
+def summary_for_dashboard(term, day=None):
+    """Fees tile: collected in the term, due today, students with overdue fees. Same numbers as the dues report."""
+    day = day or timezone.localdate()
+    rows, totals = dues_report(day=day)
+    collected = 0
+    if term is not None:
+        collected = sum(r.amount - r.excess for r in Receipt.objects.filter(paid_on__range=(term.start_date, min(term.end_date, day)))
+                        if r.counts)
+    return {'collected': collected, 'due': totals['due'], 'overdue': totals['overdue'],
+            'overdue_students': sum(1 for r in rows if r['overdue'] > 0), 'students': len(rows)}

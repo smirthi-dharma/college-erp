@@ -1,0 +1,13 @@
+{% extends 'fees/public_base.html' %}
+{% load fees_tags %}
+{% block title %}Pay fees{% endblock %}
+{% block content %}
+  <p>{{ link.student.admin.first_name }} {{ link.student.admin.last_name }}{% if link.student.roll_number %} (roll no. {{ link.student.roll_number }}){% endif %}</p>
+  {% if error %}<div class="alert bad">{{ error }}</div>{% endif %}
+  {% if due_now > 0 %}
+    <div class="amount">Rs {{ due_now|rupees }}</div>
+    {% if configured %}<form method="post">{% csrf_token %}<button class="btn">Pay now</button></form>
+    {% else %}<div class="alert">Online payment is not available right now. Please pay at the college office.</div>{% endif %}
+  {% else %}<div class="alert good">Nothing is due. Thank you.</div>{% endif %}
+  <p class="note">This link works for one payment and expires on {{ link.expires_at|date:"j M Y" }}.</p>
+{% endblock %}
