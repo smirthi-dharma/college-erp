@@ -1,6 +1,6 @@
 # Installable web app (PWA): what is built, how it is checked, what is left
 
-Decision (2026-11-19, `CLAUDE.md`): the pilot ships as server-rendered Django plus a PWA; the Play Store comes later through a
+Decision (2026-11-19, `docs/PROJECT_NOTES.md`): the pilot ships as server-rendered Django plus a PWA; the Play Store comes later through a
 Trusted Web Activity wrapping the same site. Built on branch `feat/pwa`.
 
 ## What is built

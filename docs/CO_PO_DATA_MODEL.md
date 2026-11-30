@@ -1,7 +1,7 @@
 # OBE / CO-PO data model (design for approval, nothing built yet)
 
 Status: DRAFT 2026-11-09. Pilot scope item 5: internal marks with automatic CO-PO attainment,
-questions tagged with CO + Bloom's level. Per CLAUDE.md, build starts only after the acceptance
+questions tagged with CO + Bloom's level. Per docs/PROJECT_NOTES.md, build starts only after the acceptance
 checks at the bottom are agreed.
 
 Vocabulary (avoids a clash with the base repo, where `Course` means a degree programme):

@@ -5,7 +5,7 @@ A multi-tenant cloud ERP for Indian colleges and universities, sold as a per-stu
 One platform serves every college; each college's data lives in its own PostgreSQL schema.
 Positioning: "the ERP that gets your college accreditation-ready while running daily operations."
 
-Full proposal (modules, roadmap, pricing, risks): https://claude.ai/artifact/8L4ZTMPkkc9FyCLpWZFJA5
+Full proposal (modules, roadmap, pricing, risks): kept outside the repository.
 
 ## Starting point
 - Base: fork of Ansarimajid/College-ERP (Django, MIT licence), copied into this private repo.
@@ -87,7 +87,7 @@ Last updated: 2026-11-19 (session 7, pre-sale cleanup: PRs #24, #25, #26, #27 op
 
 Non-negotiables still open: automated off-server backups and monthly restore test, DPDP export/deletion, real staging (none yet), phone timing of attendance.
 
-- [x] Base repo running locally (Django 5.2.19 LTS, Python 3.13 in `.venv`, PostgreSQL 17 via Postgres.app, dev DB `college_erp_dev`). Config only from env / git-ignored `.env` (template `.env.example`). History reset to a clean orphan `main`; the old upstream history lives only in the local branch `legacy-upstream-history-LOCAL-ONLY` (contains upstream's secrets, NEVER push). Private repo `github.com/smirthi-dharma/college-erp`; CI (tests, ruff+bandit, pip-audit, check --deploy, secret scan) is green. **Workflow now: one branch + PR per feature, never commit straight to main; merge when CI is green.** Merged: PR #1 (CLAUDE.md, docs/OBE_REFERENCE.md, docs/obe_seed.json), PR #2 (library models dropped, migration 0004).
+- [x] Base repo running locally (Django 5.2.19 LTS, Python 3.13 in `.venv`, PostgreSQL 17 via Postgres.app, dev DB `college_erp_dev`). Config only from env / git-ignored `.env` (template `.env.example`). History reset to a clean orphan `main`; the old upstream history lives only in the local branch `legacy-upstream-history-LOCAL-ONLY` (contains upstream's secrets, NEVER push). Private repo `github.com/smirthi-dharma/college-erp`; CI (tests, ruff+bandit, pip-audit, check --deploy, secret scan) is green. **Workflow now: one branch + PR per feature, never commit straight to main; merge when CI is green.** Merged: PR #1 (project notes, docs/OBE_REFERENCE.md, docs/obe_seed.json), PR #2 (library models dropped, migration 0004).
 - [x] Gap list: base vs pilot scope -> `docs/GAP_LIST.md`. The `user_type` string-vs-int bug is FIXED (with tests); remaining known crashes are only the out-of-scope library pages.
 - [x] CI added in `.github/workflows/ci.yml` (tests on Postgres 17, ruff, bandit, pip-audit, `check --deploy` with production-like settings). All steps pass locally; first GitHub run passed (2026-11-09).
 - [x] Security audit of every inherited view -> `docs/SECURITY_AUDIT.md` (15 findings fixed, 9 open items). Explicit `@role_required` / `@public_view` on every endpoint (deny by default), teacher object-level checks, CSRF everywhere, POST-only deletes/logout, stored XSS fixed, password validators on, inactive users blocked, secrets moved to env. Biggest open item: no login rate limit (add django-axes before pilot).

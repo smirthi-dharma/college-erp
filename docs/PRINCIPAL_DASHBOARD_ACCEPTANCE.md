@@ -83,7 +83,7 @@ says so in one line.
 
 **Done means**
 20. Tests for 1 to 16 and 19 pass in CI; 17 and 18 checked by eye in a real browser with notes in the PR; `docs/DEMO_SCRIPT.md`
-    gets a minute for the dashboard; CLAUDE.md status updated.
+    gets a minute for the dashboard; project notes status updated.
 
 ## Open points (small; answer when you are ready, or let the principal decide)
 
@@ -115,7 +115,7 @@ says so in one line.
 | 17 phone | `LayoutTests` (order, one column rule) and by eye: at a 360 px viewport there is no sideways scroll, one column, tiles in order |
 | 18 print | `LayoutTests` (A4 print rules) and the rules read in real Chrome; **not yet printed on paper** |
 | 19 Excel | `ExportTests`: sheets, numbers, term, formula text neutralised, one audit entry per download with who and which term |
-| 20 done | CI; `docs/DEMO_SCRIPT.md` has the minute; CLAUDE.md updated |
+| 20 done | CI; `docs/DEMO_SCRIPT.md` has the minute; project notes updated |
 
 Decisions that were open, as built: **holidays** get the one-line note only (no switch); **parents' phone numbers** are visible to
 Management in Student 360 (every view logged); Management sees **its own picture only** (not other people's photos).

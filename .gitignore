@@ -43,3 +43,6 @@ dmypy.json
 .env.staging
 .coverage
 htmlcov/
+
+# Local notes pointer, never committed (see "Project notes" in docs/DEV_SETUP.md)
+CLAUDE.md
