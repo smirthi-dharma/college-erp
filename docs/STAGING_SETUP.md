@@ -120,7 +120,7 @@ Follow the checklist in `docs/PWA_ACCEPTANCE.md` ("Real-phone checklist"): insta
 stopwatch (the target is under 30 seconds), airplane mode shows the "You are offline" page, sign out. Write the phone model, Android
 version and the time in `docs/ATTENDANCE_ACCEPTANCE.md`.
 
-When B, G, H and I are done, send me the test output tails, the restore result and the phone times, and I will update `CLAUDE.md`.
+When B, G, H and I are done, send me the test output tails, the restore result and the phone times, and I will update the project notes (`docs/PROJECT_NOTES.md`).
 
 ## Known gaps (not staging blockers, but real)
 The first real backup and restore test have not been run (section H); the monthly restore test is a person's job (a calendar reminder); uploaded media is on a VPS volume, not Supabase

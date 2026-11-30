@@ -57,3 +57,21 @@ python manage.py create_platform_admin demo you@yourcompany.in
 
 Add the printed `otpauth://` link to an authenticator app, then sign in at `http://demo.localhost:8000/platform-admin/`
 with your password and the 6-digit code.
+
+## Project notes
+
+The project context, decisions and current status live in `docs/PROJECT_NOTES.md` (committed). Each checkout also needs a
+local one-line `CLAUDE.md` that points to it; the file is git-ignored and never committed. After cloning, create it from the
+repository root:
+
+```bash
+printf '@docs/PROJECT_NOTES.md\n' > CLAUDE.md
+```
+
+On Windows (PowerShell):
+
+```powershell
+Set-Content -Path CLAUDE.md -Value '@docs/PROJECT_NOTES.md'
+```
+
+`git status` must not list it; if it does, the `.gitignore` entry is missing.

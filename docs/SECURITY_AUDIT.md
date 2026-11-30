@@ -2,7 +2,7 @@
 
 Date: 2026-11-09. Scope: every view, form, template and setting inherited from Ansarimajid/College-ERP
 (64 application routes at audit time; 60 after the library pages were removed), checked against
-the non-negotiables in CLAUDE.md. Method: read all view code and templates, wrote failing tests first
+the non-negotiables in docs/PROJECT_NOTES.md. Method: read all view code and templates, wrote failing tests first
 (`main_app/tests/`), fixed until green, then broke each protection on purpose to confirm the tests catch it.
 
 Result: 84 automated tests pass: 17 tenant isolation (`colleges`), 49 in `main_app` (access control, CSRF, GET-writes,

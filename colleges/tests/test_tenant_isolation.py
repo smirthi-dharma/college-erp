@@ -1,6 +1,6 @@
 """Tenant isolation: College A must never see College B's data.
 
-Acceptance checks (CLAUDE.md non-negotiable #1). Each class covers one layer.
+Acceptance checks (project notes, non-negotiable #1). Each class covers one layer.
 """
 from django.db import ProgrammingError, connection, transaction
 from django_tenants.utils import schema_context, tenant_context
