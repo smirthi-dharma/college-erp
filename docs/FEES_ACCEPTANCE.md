@@ -56,9 +56,9 @@ totals. Every rupee is in a ledger that can be reconciled against Razorpay and a
 | D7 | Part payments | Allowed. Money goes to the oldest due instalment first, fine first within an instalment, then heads in the order the college set. |
 | D8 | Offline modes | Cash, cheque, demand draft, bank transfer/NEFT, UPI to the college's own QR. Cheque/DD stays **"pending clearance"** until marked cleared or bounced; a bounce reverses it and the due comes back. |
 | D9 | Online | Razorpay Checkout (UPI, cards, netbanking, wallets as the college enabled them) from the **student's login**. Parents pay through a **secure link sent by WhatsApp** (D10). |
-| D10 | Parent payment link | A one-time link per instalment due, valid 7 days, that shows only the student's name, roll number and amount due. No login. Uses Razorpay **Payment Links**. Can be turned off per college. |
+| D10 | Parent payment link | A one-time link, valid 7 days, that shows only the student's name, roll number and amount due. No login. Can be turned off per college. **As built:** our own link (random 256-bit token) that opens the same Razorpay Checkout as the student's page, instead of Razorpay Payment Links, so one code path credits every online payment. Accounts copies the link and sends it; sending it by WhatsApp comes with fee reminders (7b). |
 | D11 | Receipt numbers | Per college, per financial year (April-March), no gaps, with a prefix the college sets: `RCPT/2026-27/000123`. A cancelled receipt keeps its number and is marked "Cancelled". |
-| D12 | Receipt format | A printable HTML page and a PDF download, with the college name, address and logo, and the words "This is a computer-generated receipt". No GST lines for the pilot (education fees are mostly exempt; to confirm with the college's auditor). |
+| D12 | Receipt format | A printable HTML page (**as built:** "Save as PDF" from the browser's print; no generated PDF file for the pilot, like the principal dashboard), with the college name, address and logo, and the words "This is a computer-generated receipt". No GST lines for the pilot (education fees are mostly exempt; to confirm with the college's auditor). |
 | D13 | Refunds | We **record** refunds (amount, reason, mode, reference). Online refunds are made by the college in its Razorpay dashboard, and the webhook updates our record. No refund button that moves money from our side. |
 | D14 | Test and live keys | Staging accepts only `rzp_test_` keys; production accepts only `rzp_live_` keys. The mode is shown on every fees page as a coloured band. |
 | D15 | Opening balances | An Excel import of each student's dues carried over from the old system (one row per student per head), once per college, with preview and rollback like the bulk import. |
@@ -162,3 +162,38 @@ the bounce.
 
 WhatsApp reminders (7b), GST invoices, Tally export, hostel/transport fee automation, payment plans per student beyond
 concessions, auto-debit/e-mandate, BBPS (Bharat Connect) biller listing. Each can be a later item.
+
+## Part 2 as built (2026-11-30, branch `feat/fees-online`)
+
+Razorpay through a small client of our own (`fees/razorpay.py`, no SDK): keys from the current college's encrypted
+`CollegeSecret` rows only, every call through one function that tests replace. Checkout opens from a static script
+(`fees/static/fees/checkout.js`, no inline script); the Content-Security-Policy now allows `checkout.razorpay.com` (script,
+frame), `api.razorpay.com` (frame, form target). `RAZORPAY_MODE` (`test` by default, `live` only on production) decides which
+keys are accepted. Three new public pages, each protected by something other than a login: the Razorpay webhook (the
+college's webhook secret), Razorpay's browser return (the payment signature, then the payment fetched from Razorpay), the
+parent link (the token). 26 more tests (`fees/tests/test_online.py`, `colleges/tests/test_seed_demo.py`); six guards were
+broken on purpose and each was caught (webhook signature, paying twice, amount mismatch, expired or used links, the
+Checkout signature, test keys on a live server).
+
+| Check | Proved by |
+|---|---|
+| 1 only the current college's keys; none, no charge | `KeysTests.test_orders_use_only_...`, `test_without_keys_...` |
+| 2 webhook with another college's signature or order | `WebhookSafetyTests` |
+| 4 parent link shows only name, roll no., amount; expired, used, tampered, switched off: 404 | `ParentLinkTests` |
+| 5 keys checked with Razorpay before saving, last four only, test/live per server | `KeysTests` |
+| 11, 12 credited once, browser return or webhook, any order and number of times | `PayingTests.test_a_student_pays_...`, `test_the_webhook_alone_...` |
+| 13 failed or abandoned: no receipt | `PayingTests.test_failed_or_abandoned_...` (an unsigned failure report changes nothing) |
+| 14 amount mismatch not credited, flagged | `PayingTests.test_an_amount_mismatch_...` |
+| 15 parent link payment | `ParentLinkTests.test_the_link_shows_...` |
+| 17 an online receipt cannot be cancelled, only refunded | `RefundTests` |
+| 18 refunds: Razorpay webhook once; manual refund needs a reference; the amount comes back as due | `RefundTests` |
+| 22 reconciliation | `ReconcileAndTileTests.test_reconciliation_...`, page `/fees/reconcile/` |
+| 23 dashboard tile equals the dues report | `ReconcileAndTileTests.test_the_dashboard_tile_...`, dashboard tests |
+| 24 Student 360 fees card (admin, Management, the student; not teachers) | `student360` test 13 |
+| 28 demo data | `SeedDemoFeesTests` (`seed_demo` adds an Accounts login, a structure, a concession and receipts, once) |
+
+Money paid online beyond what is due now (because it was paid at the counter meanwhile) is credited in full: what is due
+is allocated, the rest shows on the receipt as excess and on the reconciliation page, to be refunded in Razorpay.
+
+**Not done:** check 8 (opening-balance import) and a real payment through Razorpay's own test mode, which needs the
+college's Razorpay test keys; everything above runs against a stand-in for Razorpay.

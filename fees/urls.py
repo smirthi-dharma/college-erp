@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import online_views, views
 
 urlpatterns = [
     path('fees/', views.fees_home, name='fees_home'),
@@ -34,4 +34,12 @@ urlpatterns = [
     path('fees/users/add/', views.accounts_user_add, name='fees_user_add'),
     path('fees/users/<int:pk>/edit/', views.accounts_user_edit, name='fees_user_edit'),
     path('fees/users/<int:pk>/active/', views.accounts_user_active, name='fees_user_active'),
+    path('fees/razorpay/', online_views.keys, name='fees_keys'),
+    path('fees/razorpay/webhook/', online_views.webhook, name='fees_razorpay_webhook'),
+    path('fees/online/callback/', online_views.callback, name='fees_online_callback'),
+    path('fees/me/pay/', online_views.student_pay_online, name='fees_pay_online'),
+    path('fees/students/<int:pk>/link/', online_views.make_link, name='fees_make_link'),
+    path('fees/receipts/<int:pk>/refund/', online_views.refund, name='fees_refund'),
+    path('fees/reconcile/', online_views.reconcile, name='fees_reconcile'),
+    path('pay/<str:token>/', online_views.parent_pay, name='fees_parent_pay'),
 ]

@@ -1,4 +1,5 @@
 {% extends 'main_app/base.html' %}
+{% load fees_tags %}
 {% block page_title %}{{ page_title }}{% endblock page_title %}
 {% block custom_css %}
 <style>
@@ -12,7 +13,6 @@
   .pd-tile table { width: 100%; font-size: .92rem; }
   .pd-tile td, .pd-tile th { padding: 3px 4px; }
   .pd-danger { color: #c0392b; } .pd-warn { color: #b9770e; } .pd-ok { color: #1e8449; }
-  .pd-fees { border: 2px dashed #c9cde0; box-shadow: none; text-align: center; }
   @media (max-width: 576px) { .pd-grid { grid-template-columns: 1fr; } .pd-big { font-size: 1.9rem; } }
   @media print {
     @page { size: A4; margin: 12mm; }
@@ -100,9 +100,17 @@
       <details><summary class="pd-note">How this is calculated</summary><p class="pd-note">Each guardian is counted once in the total, and once in every programme where they have a child. Alerts are sent only to guardians who said yes.</p></details>
     </div>
 
-    <div class="pd-tile pd-fees" id="tile-fees">
+    <div class="pd-tile" id="tile-fees">
       <h2>Fees</h2>
-      <div class="pd-big pd-muted">-</div><div class="pd-muted">Not available yet.</div>
+      {% if fees.students %}
+        <div class="pd-big">Rs {{ fees.collected|rupees }}</div><div class="pd-muted">collected {% if term %}this term{% endif %}</div>
+        <p class="mb-1">Due today: <strong>Rs {{ fees.due|rupees }}</strong>{% if fees.overdue %}, of which overdue Rs {{ fees.overdue|rupees }}{% endif %}</p>
+        <p class="mb-1">{{ fees.overdue_students }} of {{ fees.students }} student{{ fees.students|pluralize }} with overdue fees</p>
+        <a href="{% url 'fees_dues' %}?overdue=1">Open the overdue list</a>
+        <details><summary class="pd-note">How this is calculated</summary><p class="pd-note">Collected: receipts dated in the term up to today, without bounced or cancelled ones and without money paid beyond what was due. Due and overdue: the same figures as the fee dues report, late fines included.</p></details>
+      {% else %}
+        <div class="pd-big pd-muted">-</div><div class="pd-muted">No fees charged yet.</div>
+      {% endif %}
     </div>
   </div>
 </div></section>

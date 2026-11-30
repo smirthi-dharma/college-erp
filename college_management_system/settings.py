@@ -249,20 +249,24 @@ PWA_CACHE_VERSION = (os.environ.get('GIT_COMMIT') or 'dev')[:12]
 CSP_DIRECTIVES = {
     'default-src': ["'self'"],
     'script-src': ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://www.google.com/recaptcha/',
-                   'https://www.gstatic.com/recaptcha/'],
+                   'https://www.gstatic.com/recaptcha/', 'https://checkout.razorpay.com'],
     'style-src': ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://fonts.googleapis.com',
                   'https://code.ionicframework.com'],
     'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net', 'https://code.ionicframework.com'],
     'img-src': ["'self'", 'data:', 'blob:'],
     'connect-src': ["'self'"],
-    'frame-src': ['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'],
+    'frame-src': ['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/', 'https://api.razorpay.com',
+                  'https://checkout.razorpay.com'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
-    'form-action': ["'self'"],
+    'form-action': ["'self'", 'https://api.razorpay.com'],  # Razorpay Checkout posts the browser back through its API
     'frame-ancestors': ["'none'"],
 }
 # CSP_REPORT_ONLY=1 sends the policy as "report only" (the browser logs violations but blocks nothing): a safe switch on staging.
 CSP_REPORT_ONLY = os.environ.get('CSP_REPORT_ONLY', '') == '1'
+# Which Razorpay keys this server accepts (docs/FEES_ACCEPTANCE.md, D14): 'test' (default: dev and staging) or 'live'
+# (production only). Each college's own keys are stored encrypted per college, never here.
+RAZORPAY_MODE = 'live' if os.environ.get('RAZORPAY_MODE', '').strip().lower() == 'live' else 'test'
 # e.g. DJANGO_CSRF_TRUSTED_ORIGINS=https://*.ourerp.in
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
 

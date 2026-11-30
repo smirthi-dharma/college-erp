@@ -75,3 +75,11 @@ Set-Content -Path CLAUDE.md -Value '@docs/PROJECT_NOTES.md'
 ```
 
 `git status` must not list it; if it does, the `.gitignore` entry is missing.
+
+## Fees and Razorpay
+
+`seed_demo` adds a fee structure, dues, a concession and receipts, and the login `accounts@demo.in` (Accounts role).
+Online payment needs Razorpay **test** keys: as the college admin open Fees > Online payments and enter them (they are
+checked with Razorpay, then stored encrypted; needs `FIELD_ENCRYPTION_KEYS`). `RAZORPAY_MODE` (`.env`) is `test` here and on
+staging, `live` only on production. For the webhook, Razorpay must reach `https://<college host>/fees/razorpay/webhook/`,
+so test it on staging, not on localhost.

@@ -12,6 +12,7 @@ class FeeSettings(models.Model):
     """One row per college: what goes on receipts."""
     receipt_prefix = models.CharField(max_length=20, default='RCPT')
     college_address = models.TextField(blank=True, default='')
+    parent_links = models.BooleanField(default=True, help_text='Allow one-time payment links for parents (no login).')
 
     def __str__(self):
         return 'Fee settings'
@@ -145,9 +146,10 @@ class ReceiptCounter(models.Model):
 
 
 class Receipt(models.Model):
-    CASH, CHEQUE, DD, BANK, UPI = 'cash', 'cheque', 'dd', 'bank', 'upi'
-    MODES = [(CASH, 'Cash'), (CHEQUE, 'Cheque'), (DD, 'Demand draft'), (BANK, 'Bank transfer / NEFT'),
-             (UPI, "UPI to the college's own QR")]
+    CASH, CHEQUE, DD, BANK, UPI, ONLINE = 'cash', 'cheque', 'dd', 'bank', 'upi', 'online'
+    COUNTER_MODES = [(CASH, 'Cash'), (CHEQUE, 'Cheque'), (DD, 'Demand draft'), (BANK, 'Bank transfer / NEFT'),
+                     (UPI, "UPI to the college's own QR")]
+    MODES = COUNTER_MODES + [(ONLINE, 'Online (Razorpay)')]
     NEEDS_CLEARANCE = (CHEQUE, DD)
     NEEDS_REFERENCE = (CHEQUE, DD, BANK, UPI)
     CLEARED, PENDING, BOUNCED, CANCELLED = 'cleared', 'pending', 'bounced', 'cancelled'
@@ -159,7 +161,8 @@ class Receipt(models.Model):
     student = models.ForeignKey('main_app.Student', on_delete=models.PROTECT, related_name='receipts')
     mode = models.CharField(max_length=10, choices=MODES)
     reference = models.CharField(max_length=100, blank=True, default='')  # cheque / DD / UTR / UPI reference
-    amount = models.PositiveBigIntegerField()  # paise
+    amount = models.PositiveBigIntegerField()  # paise: all the money received
+    excess = models.PositiveBigIntegerField(default=0)  # paise: received online beyond what was due; to be refunded
     paid_on = models.DateField()
     status = models.CharField(max_length=10, choices=STATUSES)
     status_note = models.CharField(max_length=300, blank=True, default='')
@@ -230,6 +233,69 @@ class LedgerEntry(models.Model):
 
     def delete(self, *args, **kwargs):
         raise LedgerImmutable('Ledger entries cannot be deleted; add a reversing entry instead.')
+
+
+class PayLink(models.Model):
+    """A one-time link a parent can pay through without logging in (D10). Shows only name, roll number and amount."""
+    token = models.CharField(max_length=64, unique=True)
+    student = models.ForeignKey('main_app.Student', on_delete=models.PROTECT, related_name='pay_links')
+    amount = models.PositiveBigIntegerField()  # paise, the amount due when the link was made
+    created_by = models.ForeignKey('main_app.CustomUser', null=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return 'Payment link #%s' % self.pk
+
+    @property
+    def usable(self):
+        return self.used_at is None and self.expires_at > timezone.now()
+
+
+class OnlineOrder(models.Model):
+    """One Razorpay order. Credited once, whichever of the browser return and the webhook arrives first."""
+    CREATED, PAID, FAILED, MISMATCH = 'created', 'paid', 'failed', 'mismatch'
+    STATUSES = [(CREATED, 'Started'), (PAID, 'Paid'), (FAILED, 'Failed'), (MISMATCH, 'Amount mismatch: check')]
+
+    order_id = models.CharField(max_length=40, unique=True)
+    student = models.ForeignKey('main_app.Student', on_delete=models.PROTECT, related_name='online_orders')
+    amount = models.PositiveBigIntegerField()  # paise
+    link = models.ForeignKey(PayLink, null=True, blank=True, on_delete=models.PROTECT, related_name='orders')
+    started_by = models.ForeignKey('main_app.CustomUser', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    mode = models.CharField(max_length=4)  # test / live, from the key used
+    status = models.CharField(max_length=10, choices=STATUSES, default=CREATED)
+    payment_id = models.CharField(max_length=40, blank=True, default='')
+    receipt = models.OneToOneField(Receipt, null=True, blank=True, on_delete=models.PROTECT, related_name='online_order')
+    note = models.CharField(max_length=300, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return 'Online order %s' % self.order_id
+
+
+class Refund(models.Model):
+    """Money given back. Online refunds are made by the college in its Razorpay dashboard and arrive by webhook (D13)."""
+    receipt = models.ForeignKey(Receipt, on_delete=models.PROTECT, related_name='refunds')
+    amount = models.PositiveBigIntegerField()  # paise
+    refund_id = models.CharField(max_length=40, null=True, blank=True, unique=True)  # Razorpay's id, for online refunds
+    reference = models.CharField(max_length=100, blank=True, default='')
+    reason = models.CharField(max_length=300, blank=True, default='')
+    recorded_by = models.ForeignKey('main_app.CustomUser', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return 'Refund #%s' % self.pk
 
 
 def rupees(paise):

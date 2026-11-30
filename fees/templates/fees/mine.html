@@ -4,7 +4,10 @@
 {% block content %}
 <section class="content"><div class="container-fluid">
   <div class="card"><div class="card-body"><div style="font-size:2rem">Due: Rs {{ total_due|rupees }}</div>
-    <small class="text-muted">Pay at the college fees counter. Online payment is coming soon.</small></div></div>
+    {% if online and total_due > 0 %}<form method="post" action="{% url 'fees_pay_online' %}" class="mt-2" novalidate>{% csrf_token %}
+      {% with form=online_form %}{% include 'fees/_fields.html' %}{% endwith %}
+      <button class="btn btn-success btn-lg btn-block">Pay online (UPI, card, net banking)</button></form>
+    {% else %}<small class="text-muted">Pay at the college fees counter.</small>{% endif %}</div></div>
   {% include 'fees/_dues_table.html' %}
 </div></section>
 {% endblock content %}

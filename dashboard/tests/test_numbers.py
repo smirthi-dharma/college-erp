@@ -46,7 +46,7 @@ class GoldenNumbersTests(GoldenCollege):
 
     def test_the_same_numbers_reach_the_page(self):
         page = self.as_user(self.principal).get('/dashboard/').content.decode()
-        for expected in ('66.7%', 'Open the shortage report', '50.0%', '2 yes, 1 no, 1 not asked (4 guardians)', 'Not available yet'):
+        for expected in ('66.7%', 'Open the shortage report', '50.0%', '2 yes, 1 no, 1 not asked (4 guardians)', 'No fees charged yet'):
             self.assertIn(expected, page)
 
 
