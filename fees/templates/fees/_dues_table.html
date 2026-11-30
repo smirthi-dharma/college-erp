@@ -1,0 +1,17 @@
+{% load fees_tags %}
+<div class="card"><div class="card-header"><h5 class="mb-0">Dues</h5></div><div class="card-body table-responsive">
+  <table class="table table-sm mb-0"><thead><tr><th>Instalment</th><th>Due date</th><th class="text-right">Charged</th><th class="text-right">Concession</th><th class="text-right">Paid</th><th class="text-right">Fine</th><th class="text-right">Due</th></tr></thead><tbody>
+  {% for d in dues %}<tr{% if d.total_due > 0 and d.instalment.due_date < today %} class="table-warning"{% endif %}>
+    <td>{{ d.instalment.name }}</td><td>{{ d.instalment.due_date }}</td><td class="text-right">{{ d.charged|rupees }}</td>
+    <td class="text-right">{{ d.concession|rupees }}</td><td class="text-right">{{ d.paid|rupees }}</td>
+    <td class="text-right">{{ d.fine_due|rupees }}</td><td class="text-right"><strong>{{ d.total_due|rupees }}</strong></td></tr>
+  {% empty %}<tr><td colspan="7">No fees charged yet.</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><th colspan="6">Total due today{% if overdue %} (overdue Rs {{ overdue|rupees }}){% endif %}</th><th class="text-right">{{ total_due|rupees }}</th></tr></tfoot></table>
+  {% if pending_clearance %}<p class="mb-0 text-muted">Of the money paid, Rs {{ pending_clearance|rupees }} is on a cheque or DD not yet cleared.</p>{% endif %}
+</div></div>
+<div class="card"><div class="card-header"><h5 class="mb-0">Receipts</h5></div><div class="card-body table-responsive">
+  <table class="table table-sm mb-0"><thead><tr><th>Receipt</th><th>Date</th><th>Mode</th><th class="text-right">Amount</th><th>Status</th></tr></thead><tbody>
+  {% for r in receipts %}<tr><td><a href="{% url 'fees_receipt' r.pk %}">{{ r.display_number }}</a></td><td>{{ r.paid_on }}</td>
+    <td>{{ r.get_mode_display }}</td><td class="text-right">{{ r.amount|rupees }}</td><td>{{ r.get_status_display }}</td></tr>
+  {% empty %}<tr><td colspan="5">No receipts yet.</td></tr>{% endfor %}</tbody></table>
+</div></div>

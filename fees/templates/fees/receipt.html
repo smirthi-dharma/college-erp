@@ -1,0 +1,43 @@
+{% extends 'main_app/base.html' %}
+{% load fees_tags %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<style>@media print { .main-sidebar, .main-header, .no-print, .main-footer { display: none !important; } .content-wrapper { margin: 0 !important; } }</style>
+<section class="content"><div class="container-fluid">
+  <div class="card" id="receipt"><div class="card-body">
+    <div class="text-center"><h4 class="mb-0">{{ college }}</h4>{% if address %}<div>{{ address|linebreaksbr }}</div>{% endif %}
+      <h5 class="mt-2">Fee receipt</h5></div>
+    {% if receipt.status == 'cancelled' %}<div class="alert alert-danger text-center"><strong>CANCELLED</strong>: {{ receipt.status_note }}</div>
+    {% elif receipt.status == 'bounced' %}<div class="alert alert-danger text-center"><strong>BOUNCED</strong>: {{ receipt.status_note }}. This money was not received.</div>
+    {% elif receipt.status == 'pending' %}<div class="alert alert-warning text-center">Subject to clearance of the {{ receipt.get_mode_display|lower }}.</div>{% endif %}
+    <dl class="row mb-0">
+      <dt class="col-5 col-sm-3">Receipt no.</dt><dd class="col-7 col-sm-9" id="receipt-number">{{ receipt.display_number }}</dd>
+      <dt class="col-5 col-sm-3">Date</dt><dd class="col-7 col-sm-9">{{ receipt.paid_on }}</dd>
+      <dt class="col-5 col-sm-3">Student</dt><dd class="col-7 col-sm-9">{{ receipt.student }} (roll no. {{ receipt.student.roll_number|default:"-" }})</dd>
+      <dt class="col-5 col-sm-3">Programme</dt><dd class="col-7 col-sm-9">{{ receipt.student.section.batch.programme|default:"-" }}</dd>
+      <dt class="col-5 col-sm-3">Paid by</dt><dd class="col-7 col-sm-9">{{ receipt.get_mode_display }}{% if receipt.reference %} ({{ receipt.reference }}){% endif %}</dd>
+    </dl>
+    <table class="table table-sm mt-2"><thead><tr><th>Instalment</th><th>For</th><th class="text-right">Rs</th></tr></thead><tbody>
+      {% for inst, head, amount in lines %}<tr><td>{{ inst }}</td><td>{{ head }}</td><td class="text-right">{{ amount|rupees }}</td></tr>{% endfor %}
+      <tr><th colspan="2">Total</th><th class="text-right" id="receipt-total">{{ receipt.amount|rupees }}</th></tr></tbody></table>
+    {% if waived %}<p>Late fine waived: Rs {{ waived|rupees }}</p>{% endif %}
+    <p>Balance due after this receipt: Rs {{ balance_after|rupees }}</p>
+    <p class="text-muted small mb-0">Received by {{ receipt.received_by.get_full_name|default:"-" }}. This is a computer-generated receipt.</p>
+  </div></div>
+  <div class="no-print">
+    <p class="text-muted">To print, use your browser's Print command (Ctrl+P, or Share &rarr; Print on a phone).</p>
+    {% if user.user_type == '1' or user.user_type == '6' %}
+      <p><a class="btn btn-secondary" href="{% url 'fees_student' receipt.student_id %}">Back to the student</a></p>
+      {% if receipt.status == 'pending' %}<div class="card"><div class="card-body">
+        <form method="post" action="{% url 'fees_receipt_clear' receipt.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-success">Mark cleared</button></form>
+        <form method="post" action="{% url 'fees_receipt_bounce' receipt.pk %}" class="form-inline mt-2">{% csrf_token %}
+          <input name="note" class="form-control mr-2" placeholder="Why it bounced" required><button class="btn btn-danger">Mark bounced</button></form>
+      </div></div>{% endif %}
+      {% if user.user_type == '1' and receipt.counts %}<div class="card"><div class="card-body">
+        <form method="post" action="{% url 'fees_receipt_cancel' receipt.pk %}" class="form-inline">{% csrf_token %}
+          <input name="note" class="form-control mr-2" placeholder="Reason for cancelling" required><button class="btn btn-outline-danger">Cancel receipt</button></form>
+      </div></div>{% endif %}
+    {% endif %}
+  </div>
+</div></section>
+{% endblock content %}

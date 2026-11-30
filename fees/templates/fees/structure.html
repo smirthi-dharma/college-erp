@@ -1,0 +1,28 @@
+{% extends 'main_app/base.html' %}
+{% load fees_tags %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  {% include 'fees/_nav.html' %}
+  <div class="card"><div class="card-body">
+    <dl class="row mb-0"><dt class="col-sm-3">Batch</dt><dd class="col-sm-9">{{ structure.batch }} ({{ students }} student{{ students|pluralize }} in its sections)</dd>
+      <dt class="col-sm-3">Late fine</dt><dd class="col-sm-9">{{ structure.get_fine_kind_display }}{% if structure.fine_amount %}: Rs {{ structure.fine_amount|rupees }}{% if structure.fine_kind == 'per_day' %} per day{% if structure.fine_cap %}, at most Rs {{ structure.fine_cap|rupees }} per instalment{% endif %}{% endif %}{% endif %}</dd></dl>
+    <a class="btn btn-sm btn-info mt-2" href="{% url 'fees_structure_edit' structure.pk %}">Edit</a>
+  </div></div>
+  {% for i in instalments %}<div class="card"><div class="card-header d-flex justify-content-between">
+      <h5 class="mb-0">{{ i.obj.name }} <small class="text-muted">due {{ i.obj.due_date }}</small></h5>
+      {% if i.locked %}<span class="badge badge-secondary" title="Students are charged: amounts are fixed">Charged, locked</span>
+      {% else %}<a class="btn btn-sm btn-info" href="{% url 'fees_instalment_edit' i.obj.pk %}">Edit</a>{% endif %}</div>
+    <div class="card-body table-responsive"><table class="table table-sm mb-0"><tbody>
+      {% for a in i.amounts %}<tr><td>{{ a.head }}{% if a.head.optional %} <small class="text-muted">(optional)</small>{% endif %}</td><td class="text-right">{{ a.amount|rupees }}</td></tr>{% endfor %}
+      <tr><th>Total</th><th class="text-right">{{ i.total|rupees }}</th></tr></tbody></table></div></div>
+  {% empty %}<div class="alert alert-info">No instalments yet.</div>{% endfor %}
+  <p><a class="btn btn-primary" href="{% url 'fees_instalment_add' structure.pk %}">Add an instalment</a></p>
+  <div class="card"><div class="card-body">
+    <p class="mb-2">Charging adds each instalment to the dues of every student of this batch who does not have it yet. Students
+      already charged are not changed, so it is safe to charge again after new students join. After charging, an instalment's
+      amounts are locked.</p>
+    <form method="post" action="{% url 'fees_structure_charge' structure.pk %}">{% csrf_token %}<button class="btn btn-success">Charge students</button></form>
+  </div></div>
+</div></section>
+{% endblock content %}

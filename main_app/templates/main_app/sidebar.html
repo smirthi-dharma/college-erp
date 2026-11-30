@@ -14,6 +14,8 @@
                     Staff Member
                 {% elif user.user_type == '5' %}
                     Management / Principal
+                {% elif user.user_type == '6' %}
+                    Accounts
                 {% else %}
                     Student
                 {% endif %}
@@ -148,6 +150,19 @@
                 <span class="nav-text">View Attendance</span>
             </a>
         </div>
+        <h6 class="nav-section-title">Fees</h6>
+        <div class="nav-item">
+            {% url 'fees_home' as fees_home %}
+            <a href="{{ fees_home }}" class="nav-link {% if '/fees/' in request.path and 'reports' not in request.path %}active{% endif %}"><i class="nav-icon fas fa-rupee-sign"></i><span class="nav-text">Fees desk</span></a>
+        </div>
+        <div class="nav-item">
+            {% url 'fees_dues' as fees_dues %}
+            <a href="{{ fees_dues }}" class="nav-link {% if fees_dues == request.path %}active{% endif %}"><i class="nav-icon fas fa-file-invoice"></i><span class="nav-text">Fee dues</span></a>
+        </div>
+        <div class="nav-item">
+            {% url 'fees_day' as fees_day %}
+            <a href="{{ fees_day }}" class="nav-link {% if fees_day == request.path %}active{% endif %}"><i class="nav-icon fas fa-cash-register"></i><span class="nav-text">Day-end collection</span></a>
+        </div>
     {% elif user.user_type == '2' %}
         <!-- Staff Navigation -->
         <h6 class="nav-section-title">Main</h6>
@@ -218,6 +233,29 @@
             {% url 'shortage_report' as shortage_report %}
             <a href="{{ shortage_report }}" class="nav-link {% if shortage_report == request.path %}active{% endif %}"><i class="nav-icon fas fa-exclamation-triangle"></i><span class="nav-text">Attendance shortage</span></a>
         </div>
+        <h6 class="nav-section-title">Fees</h6>
+        <div class="nav-item">
+            {% url 'fees_dues' as fees_dues %}
+            <a href="{{ fees_dues }}" class="nav-link {% if fees_dues == request.path %}active{% endif %}"><i class="nav-icon fas fa-file-invoice"></i><span class="nav-text">Fee dues</span></a>
+        </div>
+        <div class="nav-item">
+            {% url 'fees_day' as fees_day %}
+            <a href="{{ fees_day }}" class="nav-link {% if fees_day == request.path %}active{% endif %}"><i class="nav-icon fas fa-cash-register"></i><span class="nav-text">Day-end collection</span></a>
+        </div>
+    {% elif user.user_type == '6' %}
+        <h6 class="nav-section-title">Fees</h6>
+        <div class="nav-item">
+            {% url 'fees_home' as fees_home %}
+            <a href="{{ fees_home }}" class="nav-link {% if '/fees/' in request.path and 'reports' not in request.path %}active{% endif %}"><i class="nav-icon fas fa-rupee-sign"></i><span class="nav-text">Fees desk</span></a>
+        </div>
+        <div class="nav-item">
+            {% url 'fees_dues' as fees_dues %}
+            <a href="{{ fees_dues }}" class="nav-link {% if fees_dues == request.path %}active{% endif %}"><i class="nav-icon fas fa-file-invoice"></i><span class="nav-text">Fee dues</span></a>
+        </div>
+        <div class="nav-item">
+            {% url 'fees_day' as fees_day %}
+            <a href="{{ fees_day }}" class="nav-link {% if fees_day == request.path %}active{% endif %}"><i class="nav-icon fas fa-cash-register"></i><span class="nav-text">Day-end collection</span></a>
+        </div>
     {% else %}
         <!-- Student Navigation -->
         <h6 class="nav-section-title">Main</h6>
@@ -245,6 +283,10 @@
             <a href="{{ my_attendance }}" class="nav-link {% if my_attendance == request.path %}active{% endif %}"><i class="nav-icon fas fa-percentage"></i><span class="nav-text">Attendance summary</span></a>
         </div>
 
+        <div class="nav-item">
+            {% url 'fees_mine' as fees_mine %}
+            <a href="{{ fees_mine }}" class="nav-link {% if fees_mine == request.path %}active{% endif %}"><i class="nav-icon fas fa-rupee-sign"></i><span class="nav-text">My fees</span></a>
+        </div>
         <div class="nav-item">
             {% url 'student_me' as student_me %}
             <a href="{{ student_me }}" class="nav-link {% if student_me == request.path %}active{% endif %}">

@@ -376,7 +376,11 @@ def delete_staff(request, staff_id):
 @require_POST
 def delete_student(request, student_id):
     student = get_object_or_404(CustomUser, student__id=student_id)
-    student.delete()
+    try:
+        student.delete()
+    except ProtectedError:
+        messages.error(request, "This student has fee records, which are kept for the accounts. Deactivate the student instead.")
+        return redirect(reverse('manage_student'))
     messages.success(request, "Student deleted successfully!")
     return redirect(reverse('manage_student'))
 

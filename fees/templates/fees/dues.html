@@ -1,0 +1,27 @@
+{% extends 'main_app/base.html' %}
+{% load fees_tags %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  {% if user.user_type != '5' %}{% include 'fees/_nav.html' %}{% endif %}
+  <form method="get" class="form-inline mb-2">
+    <select name="programme" class="form-control mr-2 mb-2"><option value="">Every programme</option>{% for p in programmes %}<option value="{{ p.pk }}"{% if filters.programme == p.pk %} selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+    <select name="batch" class="form-control mr-2 mb-2"><option value="">Every batch</option>{% for b in batches %}<option value="{{ b.pk }}"{% if filters.batch == b.pk %} selected{% endif %}>{{ b }}</option>{% endfor %}</select>
+    <select name="section" class="form-control mr-2 mb-2"><option value="">Every section</option>{% for s in sections %}<option value="{{ s.pk }}"{% if filters.section == s.pk %} selected{% endif %}>{{ s.batch.programme }} {{ s }}</option>{% endfor %}</select>
+    <select name="head" class="form-control mr-2 mb-2"><option value="">Every head</option>{% for h in heads %}<option value="{{ h.pk }}"{% if filters.head == h.pk %} selected{% endif %}>{{ h }}</option>{% endfor %}</select>
+    <label class="mr-2 mb-2"><input type="checkbox" name="overdue" value="1"{% if overdue %} checked{% endif %}> Overdue only</label>
+    <button class="btn btn-primary mb-2 mr-2">Show</button>
+    <a class="btn btn-outline-success mb-2" href="?{{ query }}{% if query %}&amp;{% endif %}format=xlsx">Excel</a>
+  </form>
+  <div class="card"><div class="card-body table-responsive"><table class="table table-sm" id="dues">
+    <thead><tr><th>Roll no.</th><th>Name</th><th>Section</th><th class="text-right">Charged</th><th class="text-right">Concession</th><th class="text-right">Paid</th><th class="text-right">Due</th><th class="text-right">Overdue</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td>{{ r.student.roll_number|default:"-" }}</td>
+      <td>{% if user.user_type == '5' %}{{ r.student }}{% else %}<a href="{% url 'fees_student' r.student.pk %}">{{ r.student }}</a>{% endif %}</td>
+      <td>{{ r.student.section.batch.programme|default:"" }} {{ r.student.section|default:"" }}</td>
+      <td class="text-right">{{ r.charged|rupees }}</td><td class="text-right">{{ r.concession|rupees }}</td><td class="text-right">{{ r.paid|rupees }}</td>
+      <td class="text-right">{{ r.due|rupees }}</td><td class="text-right">{{ r.overdue|rupees }}</td></tr>
+    {% empty %}<tr><td colspan="8">No students match.</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><th colspan="3">Total ({{ rows|length }} student{{ rows|length|pluralize }})</th><th class="text-right">{{ totals.charged|rupees }}</th><th class="text-right">{{ totals.concession|rupees }}</th>
+      <th class="text-right">{{ totals.paid|rupees }}</th><th class="text-right">{{ totals.due|rupees }}</th><th class="text-right">{{ totals.overdue|rupees }}</th></tr></tfoot></table></div></div>
+</div></section>
+{% endblock content %}

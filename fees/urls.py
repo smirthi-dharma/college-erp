@@ -1,0 +1,37 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path('fees/', views.fees_home, name='fees_home'),
+    path('fees/heads/', views.heads, name='fees_heads'),
+    path('fees/heads/<int:pk>/edit/', views.head_edit, name='fees_head_edit'),
+    path('fees/structures/', views.structures, name='fees_structures'),
+    path('fees/structures/add/', views.structure_add, name='fees_structure_add'),
+    path('fees/structures/<int:pk>/', views.structure_detail, name='fees_structure'),
+    path('fees/structures/<int:pk>/edit/', views.structure_edit, name='fees_structure_edit'),
+    path('fees/structures/<int:pk>/instalments/add/', views.instalment_add, name='fees_instalment_add'),
+    path('fees/structures/<int:pk>/charge/', views.structure_charge, name='fees_structure_charge'),
+    path('fees/instalments/<int:pk>/edit/', views.instalment_edit, name='fees_instalment_edit'),
+    path('fees/students/<int:pk>/', views.student_account, name='fees_student'),
+    path('fees/students/<int:pk>/pay/', views.student_pay, name='fees_student_pay'),
+    path('fees/students/<int:pk>/charge/', views.student_charge, name='fees_student_charge'),
+    path('fees/students/<int:pk>/optional/', views.student_optional, name='fees_student_optional'),
+    path('fees/students/<int:pk>/concessions/add/', views.concession_add, name='fees_concession_add'),
+    path('fees/students/<int:pk>/waive/', views.student_waive, name='fees_student_waive'),
+    path('fees/concessions/', views.concessions, name='fees_concessions'),
+    path('fees/concessions/<int:pk>/decide/', views.concession_decide, name='fees_concession_decide'),
+    path('fees/receipts/<int:pk>/', views.receipt, name='fees_receipt'),
+    path('fees/receipts/<int:pk>/clear/', views.receipt_clear, name='fees_receipt_clear'),
+    path('fees/receipts/<int:pk>/bounce/', views.receipt_bounce, name='fees_receipt_bounce'),
+    path('fees/receipts/<int:pk>/cancel/', views.receipt_cancel, name='fees_receipt_cancel'),
+    path('fees/cheques/', views.pending_cheques, name='fees_cheques'),
+    path('fees/reports/dues/', views.dues_report, name='fees_dues'),
+    path('fees/reports/day/', views.day_report, name='fees_day'),
+    path('fees/me/', views.my_fees, name='fees_mine'),
+    path('fees/settings/', views.fee_settings, name='fees_settings'),
+    path('fees/users/', views.accounts_users, name='fees_users'),
+    path('fees/users/add/', views.accounts_user_add, name='fees_user_add'),
+    path('fees/users/<int:pk>/edit/', views.accounts_user_edit, name='fees_user_edit'),
+    path('fees/users/<int:pk>/active/', views.accounts_user_active, name='fees_user_active'),
+]

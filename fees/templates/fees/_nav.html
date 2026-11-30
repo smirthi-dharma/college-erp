@@ -1,0 +1,11 @@
+<p class="fees-nav">
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'fees_home' %}">Fees desk</a>
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'fees_structures' %}">Structures</a>
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'fees_heads' %}">Heads</a>
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'fees_concessions' %}">Concessions</a>
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'fees_cheques' %}">Cheques</a>
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'fees_dues' %}">Dues report</a>
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'fees_day' %}">Day-end</a>
+  {% if user.user_type == '1' %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'fees_settings' %}">Receipt settings</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'fees_users' %}">Accounts users</a>{% endif %}
+</p>

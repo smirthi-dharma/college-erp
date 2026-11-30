@@ -9,7 +9,33 @@ Built in two parts, one PR each:
   (cash, cheque, DD, bank transfer, UPI to the college QR), receipts and cancellation, dues and day-end reports, the student's
   fees page. Checks 3 (counter and student parts), 6, 7, 9, 10, 16, 17, 19, 20, 21, 25, 26, 27.
 - **Part 2, `feat/fees-online`**: Razorpay keys, Checkout, webhooks, parent payment links, refunds, reconciliation, dashboard
-  tile, Student 360 card, opening-balance import, demo data. Checks 1, 2, 4, 5, 8, 11-15, 18, 22-24, 28.
+  tile, Student 360 card, opening-balance import, demo data, receipt PDF download. Checks 1, 2, 4, 5, 8, 11-15, 18, 22-24, 28.
+
+## Part 1 as built (2026-11-30, branch `feat/fees-core`)
+
+New tenant app `fees` (audited; the ledger is append-only in the model and by a database trigger), role "6" Accounts
+(lands on `/fees/`, refused everywhere else), pages under `/fees/`. 44 tests in `fees/tests/`; five guards were broken on
+purpose and the tests caught each (student reading another's receipt, fine-first order, admin-only actions, optional heads,
+waivers).
+
+| Check | Proved by |
+|---|---|
+| 3 (fees pages only for the right roles; students only their own) | `test_pages.AccessTests` (incl. a walk of every non-fees URL as Accounts), dashboard `MAY_OPEN` walk for Management |
+| 6 structures, locked instalments, optional heads | `test_rules.ChargingTests` |
+| 7 concessions need the college admin | `test_rules.ConcessionTests`, `AccessTests.test_only_the_college_admin_...` |
+| 9 counter payment, allocation, receipt | `test_golden`, `test_rules.FineAndAllocationTests`, `test_pages.CounterTests` |
+| 10 cheque pending, cleared, bounced | `test_golden`, `test_rules.ReceiptTests`, `CounterTests.test_a_cheque_bounces_...` |
+| 16 receipt numbers | `ReceiptTests` (per financial year, prefix, unique in the database; counter row locked while numbering). A true two-request race is not run (tests run inside one transaction) |
+| 17 cancelling | `ReceiptTests.test_cancelling_...`, `CounterTests.test_the_admin_cancels_...` |
+| 19 fine waiver | `FineAndAllocationTests.test_waiving_a_fine` |
+| 20 dues report and Excel (audited) | `test_pages.ReportTests` |
+| 21 day-end collection | `ReportTests.test_day_end_totals_...` |
+| 25 golden example | `test_golden.GoldenExampleTests` |
+| 26 query counts | `ReportTests` (dues report and counter page: same queries for any number of students or receipts). The 3,000-student timing is not measured yet |
+| 27 phone counter | One-column form with a large button; **not yet timed on a phone** |
+
+Also: deleting a student who has fee records is refused with a message (it used to be a crash). Isolation: College B's
+Accounts user gets 404 for College A's receipts and students (`IsolationTests`).
 
 ## What it is
 

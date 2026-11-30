@@ -1,0 +1,23 @@
+{% extends 'main_app/base.html' %}
+{% load fees_tags %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  {% if user.user_type != '5' %}{% include 'fees/_nav.html' %}{% endif %}
+  <form method="get" class="form-inline mb-2"><input type="date" name="date" value="{{ day.isoformat }}" class="form-control mr-2"><button class="btn btn-primary">Show</button></form>
+  <div class="card"><div class="card-body">
+    <h5>Collected on {{ day }}: Rs <span id="day-total">{{ total|rupees }}</span></h5>
+    <p>Cash in the drawer should be Rs <strong id="day-cash">{{ cash|rupees }}</strong>.{% if pending %} Rs {{ pending|rupees }} is on cheques/DDs not yet cleared.{% endif %}</p>
+    <div class="row"><div class="col-md-6"><table class="table table-sm"><thead><tr><th>By mode</th><th class="text-right">Rs</th></tr></thead><tbody>
+      {% for mode, amount in by_mode.items %}<tr><td>{{ mode }}</td><td class="text-right">{{ amount|rupees }}</td></tr>{% endfor %}</tbody></table></div>
+    <div class="col-md-6"><table class="table table-sm"><thead><tr><th>By person</th><th class="text-right">Rs</th></tr></thead><tbody>
+      {% for name, amount in by_user.items %}<tr><td>{{ name }}</td><td class="text-right">{{ amount|rupees }}</td></tr>{% endfor %}</tbody></table></div></div>
+  </div></div>
+  <div class="card"><div class="card-body table-responsive"><table class="table table-sm">
+    <thead><tr><th>Receipt</th><th>Student</th><th>Mode</th><th class="text-right">Amount</th><th>Status</th></tr></thead><tbody>
+    {% for r in receipts %}<tr{% if not r.counts %} class="text-muted"{% endif %}><td><a href="{% url 'fees_receipt' r.pk %}">{{ r.display_number }}</a></td>
+      <td>{{ r.student }}</td><td>{{ r.get_mode_display }}</td><td class="text-right">{{ r.amount|rupees }}</td><td>{{ r.get_status_display }}</td></tr>
+    {% empty %}<tr><td colspan="5">No receipts on this day.</td></tr>{% endfor %}</tbody></table>
+    <small class="text-muted">Bounced and cancelled receipts are listed but not counted.</small></div></div>
+</div></section>
+{% endblock content %}
