@@ -61,7 +61,8 @@ class SettingsAndSecretTests(DigestTestCase):
         from audit_trail.models import AuditLog
         client = self.as_user(self.admin)
         response = client.post('/messaging/', {'dry_run': 'on', 'enabled': 'on', 'send_time': '16:30', 'default_language': 'ta',
-                                               'primary_guardian_only': 'on', 'phone_number_id': '', 'retention_months': '12'})
+                                               'primary_guardian_only': 'on', 'phone_number_id': '', 'retention_months': '12',
+                                               'fee_dry_run': 'on'})  # the page shows it ticked (the default), so it is posted
         self.assertEqual(response.status_code, 302)
         with self.t():
             entry = AuditLog.objects.filter(model_label='messaging.DigestSettings', action='update').latest('id')

@@ -1,6 +1,7 @@
-"""Running the absence digest: start a run, send each message once, record what happened. Runs inside one college.
+"""Running the WhatsApp messages (absence digest and fee reminders): start a run, send each message once, record what
+happened. Runs inside one college.
 
-Never-twice rests on three things: the unique (date, mode) on DigestRun, the unique (guardian, date, mode) on
+Never-twice rests on three things: the unique (kind, date, mode) on DigestRun, the unique (kind, guardian, date, mode) on
 DigestMessage, and a row lock plus the status `sending` written BEFORE the WhatsApp call. A message whose outcome is
 unclear (timeout, a worker that died mid-send) becomes `unknown` and is never retried automatically.
 """
@@ -14,7 +15,7 @@ from colleges.models import MessageRoute
 from main_app import whatsapp
 
 from . import digest, texts
-from .models import CollegeSecret, DigestMessage, DigestRun, DigestSettings, UsageRate
+from .models import ABSENCE, FEES, CollegeSecret, DigestMessage, DigestRun, DigestSettings, UsageRate
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,7 @@ BUILD_TIMEOUT = datetime.timedelta(minutes=10)  # a run still "building" after t
 SENDING_TIMEOUT = datetime.timedelta(minutes=10)  # a message still "sending" after this is marked unknown
 REQUEUE_AFTER = datetime.timedelta(minutes=30)  # a queued message nobody picked up is handed to a worker again
 DEFAULT_CATEGORY = 'utility'  # Meta's category for these templates; the webhook corrects it from Meta's own report
+TEMPLATE_KEY = {ABSENCE: 'absence_digest', FEES: 'fee_reminder'}
 TOKEN_SECRET = 'whatsapp_access_token'  # noqa: S105  # pragma: allowlist secret  (the name of the stored secret, not a secret)
 
 
@@ -39,28 +41,51 @@ def credentials_for(settings):
 
 # --- starting a run --------------------------------------------------------------------------------------------
 
-def start_run(now=None, ignore_time=False):
-    """Create today's run and its message rows if the digest is on and due. Returns (run, [message ids to send]).
+def template_key(message):
+    if message.kind == FEES and message.template_name.startswith('fee_reminder_office_'):
+        return 'fee_reminder_office'
+    return TEMPLATE_KEY[message.kind]
+
+
+def switches(settings, kind):
+    """(on, dry run, send time) of one kind of message."""
+    if kind == FEES:
+        return settings.fee_enabled, settings.fee_dry_run, settings.fee_send_time
+    return settings.enabled, settings.dry_run, settings.send_time
+
+
+def start_run(now=None, ignore_time=False, kind=ABSENCE):
+    """Create today's run of `kind` and its message rows if it is on and due. Returns (run, [message ids to send]).
 
     Returns (None, []) when there is nothing to do: switched off, needs attention, too early, or already run.
     Safe to call every minute and from several workers: only one of them gets to build a given day.
     """
     now = now or timezone.now()
     settings = DigestSettings.current()
-    if not settings.enabled or settings.state != DigestSettings.OK:
+    enabled, dry_run, send_time = switches(settings, kind)
+    if not enabled or settings.state != DigestSettings.OK:
         return None, []
     local = timezone.localtime(now)
     day = local.date()
-    if not ignore_time and local.time() < settings.send_time:
+    if not ignore_time and local.time() < send_time:
         return None, []
-    mode = DigestRun.DRY if settings.dry_run else DigestRun.LIVE
-    run, created = DigestRun.objects.get_or_create(date=day, mode=mode, defaults={'started_at': now})
+    mode = DigestRun.DRY if dry_run else DigestRun.LIVE
+    run, created = DigestRun.objects.get_or_create(kind=kind, date=day, mode=mode, defaults={'started_at': now})
     if not created:
         if run.state == DigestRun.DONE or run.started_at > now - BUILD_TIMEOUT:
             return None, []
         run.started_at = now  # the builder died: resume (rows already written are kept, the unique key stops duplicates)
         run.save(update_fields=['started_at'])
-    return run, build_messages(run, settings, now)
+    builder = build_fee_messages if kind == FEES else build_messages
+    return run, builder(run, settings, now)
+
+
+def _status_for(guardian, mode):
+    if not whatsapp.can_message(guardian):
+        return DigestMessage.SKIPPED_CONSENT
+    if not guardian.phone:
+        return DigestMessage.SKIPPED_PHONE
+    return DigestMessage.DRY_RUN if mode == DigestRun.DRY else DigestMessage.QUEUED
 
 
 def build_messages(run, settings, now):
@@ -72,15 +97,41 @@ def build_messages(run, settings, now):
     for guardian, students in by_guardian.items():
         language = digest.language_for(guardian, settings.default_language)
         params = digest.params_for(guardian, students, absent, day, college_name, language)
-        status = DigestMessage.DRY_RUN if mode == DigestRun.DRY else DigestMessage.QUEUED
-        if not whatsapp.can_message(guardian):
-            status = DigestMessage.SKIPPED_CONSENT
-        elif not guardian.phone:
-            status = DigestMessage.SKIPPED_PHONE
+        status = _status_for(guardian, mode)
         message, created = DigestMessage.objects.get_or_create(
-            guardian=guardian, digest_date=day, mode=mode,
+            kind=ABSENCE, guardian=guardian, digest_date=day, mode=mode,
             defaults={'run': run, 'language': language, 'params': params, 'rendered_text': texts.render(language, params),
                       'template_name': whatsapp.template_name('absence_digest', language), 'status': status})
+        if created and status == DigestMessage.QUEUED:
+            to_send.append(message.pk)
+    run.state, run.finished_at = DigestRun.DONE, timezone.now()
+    run.save()
+    return to_send
+
+
+def build_fee_messages(run, settings, now):
+    """Fee reminders (docs/FEE_REMINDERS_ACCEPTANCE.md): one message per guardian, all their children due today."""
+    from fees import reminders
+    day, mode = run.date, run.mode
+    due = reminders.due_reminders(day, settings.fee_days_before, settings.fee_every_days, settings.fee_max_overdue)
+    by_guardian, run.unreachable_students = digest.guardians_for(due, settings.primary_guardian_only)
+    college_name = getattr(connection.tenant, 'name', '')
+    links_possible = digest.fee_links_possible()
+    to_send = []
+    for guardian, students in by_guardian.items():
+        if DigestMessage.objects.filter(kind=FEES, guardian=guardian, digest_date=day, mode=mode).exists():
+            continue  # resumed run: this guardian's message is already written (and its links made)
+        language = digest.language_for(guardian, settings.default_language)
+        status = _status_for(guardian, mode)
+        with_links = links_possible and status in (DigestMessage.QUEUED, DigestMessage.DRY_RUN)
+        params = digest.fee_params_for(guardian, students, due, college_name, language,
+                                       make_links=with_links and mode == DigestRun.LIVE, placeholder=with_links)
+        key = 'fee_reminder' if links_possible else 'fee_reminder_office'  # never "pay using the link" without a link
+        message, created = DigestMessage.objects.get_or_create(
+            kind=FEES, guardian=guardian, digest_date=day, mode=mode,
+            defaults={'run': run, 'language': language, 'params': params, 'status': status,
+                      'rendered_text': texts.render(language, params, kind=key),
+                      'template_name': whatsapp.template_name(key, language)})
         if created and status == DigestMessage.QUEUED:
             to_send.append(message.pk)
     run.state, run.finished_at = DigestRun.DONE, timezone.now()
@@ -97,8 +148,8 @@ def send_message(message_id):
         if message is None or message.status != DigestMessage.QUEUED or message.mode != DigestRun.LIVE:
             return 'skip', None  # already handled by another worker, or not for sending
         settings = DigestSettings.current()
-        if not settings.enabled:
-            return _finish(message, DigestMessage.CANCELLED, 'The digest was switched off.')
+        if not switches(settings, message.kind)[0]:
+            return _finish(message, DigestMessage.CANCELLED, 'This kind of message was switched off.')
         if settings.state != DigestSettings.OK:
             return _finish(message, DigestMessage.CANCELLED, 'Stopped: %s' % settings.state_reason)
         if not whatsapp.can_message(message.guardian):
@@ -108,7 +159,7 @@ def send_message(message_id):
     # The call happens outside the transaction, after `sending` is committed: a crash from here on leaves `sending`,
     # which the sweeper turns into `unknown`. It is never silently sent twice.
     try:
-        sent = whatsapp.send_template(message.guardian, 'absence_digest', message.language, message.params,
+        sent = whatsapp.send_template(message.guardian, template_key(message), message.language, message.params,
                                       credentials_for(settings))
     except whatsapp.ConsentRequired:
         return _finish(message, DigestMessage.SKIPPED_CONSENT, 'Consent was withdrawn before sending.')
