@@ -1,6 +1,6 @@
 # Pilot item 7b: WhatsApp fee reminders. Acceptance checks
 
-**Status: DRAFT 1, 2026-11-30, built on the proposed defaults below** (you chose "WhatsApp fee reminders" as the next build).
+**Status: APPROVED 2026-11-30 with the proposed defaults below** (go-ahead: "do the best").
 Every decision is a setting or a small change; say which to change. Builds on the absence digest
 (`docs/WHATSAPP_DIGEST_ACCEPTANCE.md`) and on fees (`docs/FEES_ACCEPTANCE.md`).
 
