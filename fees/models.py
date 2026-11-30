@@ -69,6 +69,8 @@ class Instalment(models.Model):
     number = models.PositiveSmallIntegerField()
     name = models.CharField(max_length=60)
     due_date = models.DateField()
+    is_opening = models.BooleanField(default=False)  # dues carried over from the old system (an OpeningImport), not the structure
+    charges_fine = models.BooleanField(default=True)  # the structure's late fine applies to it
 
     class Meta:
         ordering = ['due_date', 'number']
@@ -187,6 +189,30 @@ class Receipt(models.Model):
         return self.status in (self.CLEARED, self.PENDING)
 
 
+class OpeningImport(models.Model):
+    """One Excel file of dues carried over from the college's old system (D15). Rolled back by reversing rows."""
+    APPLIED, ROLLED_BACK = 'applied', 'rolled_back'
+    STATUSES = [(APPLIED, 'Applied'), (ROLLED_BACK, 'Rolled back')]
+
+    file_name = models.CharField(max_length=255)
+    file_sha256 = models.CharField(max_length=64)
+    due_date = models.DateField()
+    charges_fine = models.BooleanField(default=False)
+    rows = models.PositiveIntegerField(default=0)
+    total = models.PositiveBigIntegerField(default=0)  # paise
+    status = models.CharField(max_length=12, choices=STATUSES, default=APPLIED)
+    imported_by = models.ForeignKey('main_app.CustomUser', null=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    rolled_back_by = models.ForeignKey('main_app.CustomUser', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    rolled_back_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return 'Opening balances #%s' % self.pk
+
+
 class LedgerImmutable(Exception):
     pass
 
@@ -212,6 +238,7 @@ class LedgerEntry(models.Model):
     receipt = models.ForeignKey(Receipt, null=True, blank=True, on_delete=models.PROTECT, related_name='entries')
     concession = models.ForeignKey(Concession, null=True, blank=True, on_delete=models.PROTECT, related_name='entries')
     reverses = models.OneToOneField('self', null=True, blank=True, on_delete=models.PROTECT, related_name='reversed_by')
+    opening_import = models.ForeignKey(OpeningImport, null=True, blank=True, on_delete=models.PROTECT, related_name='entries')
     on_date = models.DateField(default=timezone.localdate)
     note = models.CharField(max_length=300, blank=True, default='')
     created_by = models.ForeignKey('main_app.CustomUser', null=True, on_delete=models.SET_NULL, related_name='+')

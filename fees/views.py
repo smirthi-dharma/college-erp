@@ -196,6 +196,9 @@ def instalment_add(request, pk):
 def instalment_edit(request, pk):
     instalment = get_object_or_404(Instalment.objects.select_related('structure'), pk=pk)
     structure = instalment.structure
+    if instalment.is_opening:
+        messages.error(request, 'An opening balance comes from an import. Roll the import back and import a corrected file instead.')
+        return redirect('fees_structure', structure.pk)
     if instalment.pk in services.charged_instalment_ids(structure):
         messages.error(request, 'Students have already been charged for this instalment, so its amounts can no longer change. '
                                 'Give a concession to a student, or add a new instalment.')
