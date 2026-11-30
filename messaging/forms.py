@@ -11,11 +11,23 @@ class SettingsForm(forms.ModelForm):
 
     class Meta:
         model = DigestSettings
-        fields = ['enabled', 'dry_run', 'send_time', 'default_language', 'primary_guardian_only', 'retention_months', 'phone_number_id']
-        widgets = {'send_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'})}
+        fields = ['enabled', 'dry_run', 'send_time', 'default_language', 'primary_guardian_only', 'retention_months', 'phone_number_id',
+                  'fee_enabled', 'fee_dry_run', 'fee_send_time', 'fee_days_before', 'fee_every_days', 'fee_max_overdue']
+        widgets = {'send_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
+                   'fee_send_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'})}
+
+    FEE_FIELDS = ('fee_send_time', 'fee_days_before', 'fee_every_days', 'fee_max_overdue')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in self.FEE_FIELDS:  # a form posted without them (older page) keeps the saved values
+            self.fields[name].required = False
 
     def clean(self):
         data = super().clean()
+        for name in self.FEE_FIELDS:
+            if data.get(name) in (None, ''):
+                data[name] = getattr(self.instance, name)
         has_token = bool(data.get('access_token'))
         if data.get('phone_number_id') and not has_token:
             from .models import CollegeSecret

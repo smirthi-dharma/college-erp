@@ -67,9 +67,9 @@ def daily_report_csv(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="whatsapp_digest_%s.csv"' % day.isoformat()
     writer = csv.writer(response)
-    writer.writerow(['date', 'mode', 'guardian_id', 'status', 'attempts', 'language', 'error'])
+    writer.writerow(['date', 'mode', 'guardian_id', 'status', 'attempts', 'language', 'error', 'kind'])  # kind last: old columns keep their place
     for m in reports.day_report(day)['messages']:
-        writer.writerow([m.digest_date, m.mode, m.guardian_id, m.status, m.attempts, m.language, _safe(m.last_error)])
+        writer.writerow([m.digest_date, m.mode, m.guardian_id, m.status, m.attempts, m.language, _safe(m.last_error), m.kind])
     return response
 
 

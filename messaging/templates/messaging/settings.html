@@ -9,7 +9,10 @@
   {% else %}<div class="alert alert-warning">The digest is <strong>live</strong>: guardians who said yes get a WhatsApp message every day at {{ settings.send_time|time:"H:i" }}.</div>{% endif %}
   <p class="text-muted">Message records (they contain children's names) are deleted automatically after {{ settings.retention_months }} months, every night.
     {% if settings.last_purge_at %}Last clean-up: {{ settings.last_purge_at|date:"j M Y H:i" }}, {{ settings.last_purge_count }} record(s) deleted.{% else %}No clean-up has run yet.{% endif %}</p>
-  <div class="card"><div class="card-header"><h3 class="card-title">Absence digest settings</h3></div>
+  {% if not settings.fee_enabled %}<div class="alert alert-secondary">Fee reminders are <strong>off</strong>.</div>
+  {% elif settings.fee_dry_run %}<div class="alert alert-info">Fee reminders are on in <strong>dry run</strong>: written down in the report, nothing sent.</div>
+  {% else %}<div class="alert alert-warning">Fee reminders are <strong>live</strong> at {{ settings.fee_send_time|time:"H:i" }}: {{ settings.fee_days_before }} day(s) before the due date, then every {{ settings.fee_every_days }} day(s) once overdue, at most {{ settings.fee_max_overdue }} time(s).</div>{% endif %}
+  <div class="card"><div class="card-header"><h3 class="card-title">Absence digest and fee reminder settings</h3></div>
   <form method="post" class="card-body">{% csrf_token %}
     {{ form.non_field_errors }}
     {% for field in form %}

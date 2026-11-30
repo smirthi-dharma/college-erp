@@ -1,7 +1,9 @@
-"""Who was absent on a day, and what each guardian is told. Pure reading and formatting: nothing is sent from here."""
+"""Who was absent on a day (or owes fees), and what each guardian is told. Reading and formatting only: nothing is sent
+from here. The one write is the fee reminder's payment link, made only for a live message that will be sent."""
 import re
 from collections import defaultdict
 
+from django.db import connection
 from django.db.models import Q
 from django.utils import timezone
 
@@ -84,3 +86,48 @@ def language_for(guardian, default):
 
 def local_day(now=None):
     return timezone.localtime(now or timezone.now()).date()
+
+
+def fee_links_possible():
+    """Payment links go into reminders only when the college takes online payments and allows parent links (F6)."""
+    from fees import razorpay
+    from fees.models import FeeSettings
+    return FeeSettings.current().parent_links and razorpay.configured()
+
+
+def pay_url(token):
+    from django.conf import settings
+    domain = connection.tenant.get_primary_domain()
+    scheme = 'http' if settings.DEBUG else 'https'
+    return '%s://%s/pay/%s/' % (scheme, domain.domain if domain else 'localhost', token)
+
+
+def fee_params_for(guardian, students, due, college_name, language, make_links=False, placeholder=False):
+    """[guardian, what each child owes (with a link each when `make_links`), college]. A dry run shows a placeholder."""
+    from fees.models import rupees
+    from fees.services import FeeError, make_link
+    parts = []
+    for student in sorted(students, key=lambda s: (s.admin.first_name, s.admin.last_name, s.pk)):
+        items = due[student]
+        amount = sum(d.total_due for d in items)
+        first = min(d.instalment.due_date for d in items)
+        line = texts.FEE_LINE[language].format(name='%s %s' % (student.admin.first_name, student.admin.last_name),
+                                               amount=rupees(amount), date='%d %s %d' % (first.day, first.strftime('%b'), first.year))
+        if make_links:
+            try:
+                line += texts.PAY_AT[language].format(url=pay_url(make_link(student, None, amount=amount).token))
+            except FeeError:
+                pass
+        elif placeholder:
+            line += texts.PAY_AT[language].format(url=texts.LINK_PLACEHOLDER)
+        parts.append(one_line(line))
+    return [one_line(guardian.full_name), _fit(parts, language), one_line(college_name)]
+
+
+def _fit(parts, language):
+    text = '; '.join(parts)
+    kept = list(parts)
+    while len(text) > MAX_SUMMARY and len(kept) > 1:
+        kept.pop()
+        text = '; '.join(kept) + texts.MORE[language].format(n=len(parts) - len(kept))
+    return text[:MAX_SUMMARY]

@@ -1,4 +1,7 @@
-"""WhatsApp absence digest data (per college, tenant schema).
+"""WhatsApp messages to guardians (per college, tenant schema): the absence digest and fee reminders.
+
+Both kinds share one log (DigestRun, DigestMessage, DeliveryEvent) and one sender; `kind` tells them apart. A guardian gets at
+most one message of each kind per day.
 
 DigestSettings, UsageRate and CollegeSecret are configuration: they are audited (who changed what, never a secret).
 DigestRun, DigestMessage and DeliveryEvent are system-written logs and are exempt from the audit log (audit_exempt)
@@ -32,6 +35,16 @@ class DigestSettings(models.Model):
     last_purge_count = models.PositiveIntegerField(default=0)
     state = models.CharField(max_length=20, default=OK)
     state_reason = models.CharField(max_length=300, blank=True, default='')
+    # Fee reminders (docs/FEE_REMINDERS_ACCEPTANCE.md): their own switch and dry run, off by default.
+    fee_enabled = models.BooleanField(default=False, verbose_name='Fee reminders on')
+    fee_dry_run = models.BooleanField(default=True, verbose_name='Fee reminders in dry run (send nothing)')
+    fee_send_time = models.TimeField(default=datetime.time(10, 0), verbose_name='Fee reminder time', help_text='India time (IST).')
+    fee_days_before = models.PositiveSmallIntegerField(default=3, validators=[MaxValueValidator(30)], verbose_name='Days before the due date',
+                                                       help_text='0 = no reminder before the due date.')
+    fee_every_days = models.PositiveSmallIntegerField(default=7, validators=[MinValueValidator(1), MaxValueValidator(30)],
+                                                      verbose_name='Overdue: remind every N days', help_text='Starting the day after the due date.')
+    fee_max_overdue = models.PositiveSmallIntegerField(default=4, validators=[MaxValueValidator(10)],
+                                                       verbose_name='Overdue: at most this many reminders')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -88,12 +101,17 @@ class UsageRate(models.Model):
         return row.rate if row else Decimal('0')
 
 
+ABSENCE, FEES = 'absence', 'fee_reminder'
+KINDS = [(ABSENCE, 'Absence digest'), (FEES, 'Fee reminder')]
+
+
 class DigestRun(models.Model):
-    """One college-day in one mode. The unique (date, mode) is what makes a run start once."""
+    """One college-day of one kind in one mode. The unique (kind, date, mode) is what makes a run start once."""
     LIVE, DRY = 'live', 'dry_run'
     MODES = [(LIVE, 'Live'), (DRY, 'Dry run')]
     BUILDING, DONE = 'building', 'done'
 
+    kind = models.CharField(max_length=12, choices=KINDS, default=ABSENCE)
     date = models.DateField()
     mode = models.CharField(max_length=8, choices=MODES)
     state = models.CharField(max_length=10, default=BUILDING)
@@ -104,11 +122,11 @@ class DigestRun(models.Model):
     audit_exempt = True
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=['date', 'mode'], name='uniq_digest_run_per_day_and_mode')]
-        ordering = ['-date', 'mode']
+        constraints = [models.UniqueConstraint(fields=['kind', 'date', 'mode'], name='uniq_digest_run_per_kind_day_mode')]
+        ordering = ['-date', 'kind', 'mode']
 
     def __str__(self):
-        return 'Digest %s (%s)' % (self.date, self.mode)
+        return '%s %s (%s)' % (self.get_kind_display(), self.date, self.mode)
 
 
 class DigestMessage(models.Model):
@@ -121,6 +139,7 @@ class DigestMessage(models.Model):
     ACCEPTED = (SENT, DELIVERED, READ)  # Meta took it: counts as usage
 
     run = models.ForeignKey(DigestRun, on_delete=models.CASCADE, related_name='messages')
+    kind = models.CharField(max_length=12, choices=KINDS, default=ABSENCE)
     guardian = models.ForeignKey('main_app.Guardian', on_delete=models.CASCADE)  # a DPDP deletion removes their messages
     digest_date = models.DateField(db_index=True)
     mode = models.CharField(max_length=8, choices=DigestRun.MODES)
@@ -144,7 +163,7 @@ class DigestMessage(models.Model):
     audit_exempt = True
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=['guardian', 'digest_date', 'mode'], name='uniq_message_per_guardian_day_mode')]
+        constraints = [models.UniqueConstraint(fields=['kind', 'guardian', 'digest_date', 'mode'], name='uniq_message_per_kind_guardian_day_mode')]
         ordering = ['digest_date', 'id']
 
     def __str__(self):
