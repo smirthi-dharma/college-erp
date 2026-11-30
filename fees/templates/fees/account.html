@@ -1,0 +1,50 @@
+{% extends 'main_app/base.html' %}
+{% load fees_tags %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  {% include 'fees/_nav.html' %}
+  <div class="card"><div class="card-body">
+    <h4 class="mb-1">{{ student }}</h4>
+    <div>Roll no. {{ student.roll_number|default:"-" }} &middot; {{ student.section.batch.programme|default:"No programme" }} &middot; {{ student.section|default:"No section" }}</div>
+    {% if not structure %}<div class="alert alert-warning mt-2 mb-0">This student's batch has no fee structure yet.</div>{% endif %}
+    <div class="display-4 mt-2" style="font-size:2rem">Due: Rs {{ total_due|rupees }}</div>
+  </div></div>
+
+  <div class="card"><div class="card-header"><h5 class="mb-0">Take a payment</h5></div><div class="card-body">
+    <form method="post" action="{% url 'fees_student_pay' student.pk %}" novalidate>{% csrf_token %}
+      {% with form=pay_form %}{% include 'fees/_fields.html' %}{% endwith %}
+      <button class="btn btn-success btn-lg btn-block">Take payment and print receipt</button>
+    </form>
+    <small class="text-muted">The money goes to the oldest instalment first: late fine, then each head in order.</small>
+  </div></div>
+
+  {% with today=today %}{% include 'fees/_dues_table.html' %}{% endwith %}
+
+  {% if structure %}<form method="post" action="{% url 'fees_student_charge' student.pk %}" class="mb-3">{% csrf_token %}
+    <button class="btn btn-outline-secondary btn-sm">Charge this student from {{ structure.name }}</button></form>{% endif %}
+
+  {% if optional_heads %}<div class="card"><div class="card-header"><h5 class="mb-0">Optional heads</h5></div><div class="card-body">
+    {% for h in optional_heads %}<form method="post" action="{% url 'fees_student_optional' student.pk %}" class="d-inline">{% csrf_token %}
+      <input type="hidden" name="head" value="{{ h.pk }}">
+      {% if h.pk in assigned %}<input type="hidden" name="on" value="0"><button class="btn btn-sm btn-success">{{ h.name }}: assigned (remove)</button>
+      {% else %}<input type="hidden" name="on" value="1"><button class="btn btn-sm btn-outline-secondary">{{ h.name }}: assign</button>{% endif %}
+    </form>{% endfor %}
+  </div></div>{% endif %}
+
+  <div class="card"><div class="card-header"><h5 class="mb-0">Concessions</h5></div><div class="card-body">
+    <ul>{% for c in concessions %}<li>{{ c.describe }} ({{ c.get_reason_display }}) &middot; <strong>{{ c.get_status_display }}</strong></li>
+    {% empty %}<li>None.</li>{% endfor %}</ul>
+    <form method="post" action="{% url 'fees_concession_add' student.pk %}" novalidate>{% csrf_token %}
+      {% with form=concession_form %}{% include 'fees/_fields.html' %}{% endwith %}
+      <button class="btn btn-primary">{% if user.user_type == '1' %}Give concession{% else %}Request concession{% endif %}</button>
+    </form>
+  </div></div>
+
+  {% if user.user_type == '1' and dues %}<div class="card"><div class="card-header"><h5 class="mb-0">Waive a late fine</h5></div><div class="card-body">
+    <form method="post" action="{% url 'fees_student_waive' student.pk %}" novalidate>{% csrf_token %}
+      {% with form=waiver_form %}{% include 'fees/_fields.html' %}{% endwith %}
+      <button class="btn btn-warning">Waive</button></form>
+  </div></div>{% endif %}
+</div></section>
+{% endblock content %}

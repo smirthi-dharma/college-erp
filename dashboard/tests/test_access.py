@@ -11,7 +11,8 @@ from student360.models import StudentAccessLog
 from .base import GoldenCollege
 
 # Everything Management may open. A new page is closed to Management until it is added here on purpose.
-MAY_OPEN = {'principal_dashboard', 'principal_export', 'student_list', 'student_detail', 'shortage_report', 'profile_photo', 'user_logout'}
+MAY_OPEN = {'principal_dashboard', 'principal_export', 'student_list', 'student_detail', 'shortage_report', 'profile_photo', 'user_logout',
+            'fees_dues', 'fees_day', 'fees_receipt'}  # fees: read-only reports and receipts
 
 
 class ReadOnlyTests(GoldenCollege):
@@ -87,13 +88,13 @@ class WhoElseTests(GoldenCollege):
         body = self.as_user(self.principal).get('/dashboard/').content.decode()
         menu = body[body.index('sidebar-user'):]
         links = {h for h in re.findall(r'href="(/[^"#?]*)"', menu) if not h.startswith(('/static', '/media'))}
-        self.assertEqual(links, {'/dashboard/', '/students/', '/attendance/shortage/'})
+        self.assertEqual(links, {'/dashboard/', '/students/', '/attendance/shortage/', '/fees/reports/dues/', '/fees/reports/day/'})
         client = self.as_user(self.principal)
         for link in sorted(links):
             if 'logout' in link:
                 continue
             self.assertEqual(client.get(link).status_code, 200, link)
-        for admin_only in ('/management/users/', '/structure/', '/import/', '/messaging/', '/staff/manage/'):
+        for admin_only in ('/management/users/', '/structure/', '/import/', '/messaging/', '/staff/manage/', '/fees/'):
             self.assertNotIn(f'href="{admin_only}"', menu)
 
 

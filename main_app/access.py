@@ -18,9 +18,11 @@ from django.urls import reverse
 from .models import CustomUser, Staff
 
 COLLEGE_ADMIN, STAFF, STUDENT, MANAGEMENT = CustomUser.COLLEGE_ADMIN, CustomUser.STAFF, CustomUser.STUDENT, CustomUser.MANAGEMENT
-ALL_ROLES = (COLLEGE_ADMIN, STAFF, STUDENT, MANAGEMENT)
+ACCOUNTS = CustomUser.ACCOUNTS
+ALL_ROLES = (COLLEGE_ADMIN, STAFF, STUDENT, MANAGEMENT, ACCOUNTS)
 
-_HOME = {COLLEGE_ADMIN: 'admin_home', STAFF: 'staff_home', STUDENT: 'student_home', MANAGEMENT: 'principal_dashboard'}
+_HOME = {COLLEGE_ADMIN: 'admin_home', STAFF: 'staff_home', STUDENT: 'student_home', MANAGEMENT: 'principal_dashboard',
+         ACCOUNTS: 'fees_home'}
 
 
 def home_url_for(user):

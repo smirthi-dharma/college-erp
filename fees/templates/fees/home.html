@@ -1,0 +1,21 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  {% include 'fees/_nav.html' %}
+  {% if pending_concessions %}<div class="alert alert-info"><a href="{% url 'fees_concessions' %}">{{ pending_concessions }} concession{{ pending_concessions|pluralize }} waiting for approval</a></div>{% endif %}
+  {% if pending_cheques %}<div class="alert alert-warning"><a href="{% url 'fees_cheques' %}">{{ pending_cheques }} cheque{{ pending_cheques|pluralize }} / DD{{ pending_cheques|pluralize }} waiting for clearance</a></div>{% endif %}
+  <div class="card"><div class="card-body">
+    <form method="get" class="form-inline">
+      <label class="sr-only" for="q">Student</label>
+      <input id="q" name="q" value="{{ q }}" class="form-control mr-2 mb-2" placeholder="Roll number, name or e-mail" autofocus>
+      <button class="btn btn-primary mb-2">Find student</button>
+    </form>
+    {% if q %}<div class="list-group mt-2">
+      {% for s in found %}<a class="list-group-item list-group-item-action" href="{% url 'fees_student' s.pk %}">
+        <strong>{{ s.roll_number|default:"-" }}</strong> {{ s }} <small class="text-muted">{{ s.section.batch.programme|default:"" }} {{ s.section|default:"" }}</small></a>
+      {% empty %}<div class="list-group-item">No student matches "{{ q }}".</div>{% endfor %}
+    </div>{% endif %}
+  </div></div>
+</div></section>
+{% endblock content %}

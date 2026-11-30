@@ -1,0 +1,17 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  {% include 'fees/_nav.html' %}
+  <p>Money is applied to heads in the order below (lowest number first), after any late fine. Optional heads (bus, hostel) are
+    charged only to students they are assigned to.</p>
+  <div class="card"><div class="card-body table-responsive"><table class="table table-sm">
+    <thead><tr><th>Order</th><th>Head</th><th>Optional</th><th></th></tr></thead><tbody>
+    {% for h in heads %}<tr><td>{{ h.order }}</td><td>{{ h.name }}</td><td>{{ h.optional|yesno:"Yes,No" }}</td>
+      <td><a class="btn btn-sm btn-info" href="{% url 'fees_head_edit' h.pk %}">Edit</a></td></tr>
+    {% empty %}<tr><td colspan="4">No heads yet.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card"><div class="card-header"><h5 class="mb-0">Add a head</h5></div><div class="card-body">
+    <form method="post" novalidate>{% csrf_token %}{% include 'fees/_fields.html' %}<button class="btn btn-primary">Add</button></form>
+  </div></div>
+</div></section>
+{% endblock content %}

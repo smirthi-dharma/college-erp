@@ -1,0 +1,10 @@
+{% extends 'main_app/base.html' %}
+{% load fees_tags %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  <div class="card"><div class="card-body"><div style="font-size:2rem">Due: Rs {{ total_due|rupees }}</div>
+    <small class="text-muted">Pay at the college fees counter. Online payment is coming soon.</small></div></div>
+  {% include 'fees/_dues_table.html' %}
+</div></section>
+{% endblock content %}

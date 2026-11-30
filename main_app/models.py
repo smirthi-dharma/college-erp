@@ -38,9 +38,10 @@ class CustomUser(AbstractUser):
     # "4" (Head of department) has no pages yet: it is refused everywhere until the scoped role is built.
     # "5" (Management / Principal) is read-only: the principal dashboard, Student 360 and the shortage report, nothing that
     # adds, edits or deletes. The college admin creates these users (many are allowed).
-    COLLEGE_ADMIN, STAFF, STUDENT, HEAD_OF_DEPARTMENT, MANAGEMENT = "1", "2", "3", "4", "5"
+    # "6" (Accounts) is office staff who run fees: structures, counter payments, receipts, reports. Created by the college admin.
+    COLLEGE_ADMIN, STAFF, STUDENT, HEAD_OF_DEPARTMENT, MANAGEMENT, ACCOUNTS = "1", "2", "3", "4", "5", "6"
     USER_TYPE = ((COLLEGE_ADMIN, "College admin"), (STAFF, "Staff"), (STUDENT, "Student"),
-                 (HEAD_OF_DEPARTMENT, "Head of department"), (MANAGEMENT, "Management / Principal"))
+                 (HEAD_OF_DEPARTMENT, "Head of department"), (MANAGEMENT, "Management / Principal"), (ACCOUNTS, "Accounts"))
     GENDER = [("M", "Male"), ("F", "Female")]
     
     

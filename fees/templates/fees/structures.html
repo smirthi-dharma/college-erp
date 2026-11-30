@@ -1,0 +1,14 @@
+{% extends 'main_app/base.html' %}
+{% load fees_tags %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  {% include 'fees/_nav.html' %}
+  <p><a class="btn btn-primary" href="{% url 'fees_structure_add' %}">New structure</a></p>
+  <div class="card"><div class="card-body table-responsive"><table class="table table-sm">
+    <thead><tr><th>Structure</th><th>Batch</th><th>Instalments</th><th>Late fine</th></tr></thead><tbody>
+    {% for s in structures %}<tr><td><a href="{% url 'fees_structure' s.pk %}">{{ s.name }}</a></td><td>{{ s.batch }}</td>
+      <td>{{ s.instalments.all|length }}</td><td>{{ s.get_fine_kind_display }}{% if s.fine_amount %}: Rs {{ s.fine_amount|rupees }}{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4">No fee structures yet.</td></tr>{% endfor %}</tbody></table></div></div>
+</div></section>
+{% endblock content %}
