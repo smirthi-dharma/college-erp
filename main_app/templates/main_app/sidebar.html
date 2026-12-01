@@ -37,6 +37,10 @@
                 <span class="nav-text">Dashboard</span>
             </a>
         </div>
+        <div class="nav-item">
+            {% url 'setup_checklist' as setup_checklist %}
+            <a href="{{ setup_checklist }}" class="nav-link {% if setup_checklist == request.path %}active{% endif %}"><i class="nav-icon fas fa-tasks"></i><span class="nav-text">Setup checklist</span></a>
+        </div>
         
         <div class="nav-item">
             {% url 'admin_view_profile' as admin_view_profile %}

@@ -25,7 +25,8 @@ EXPECTED_PUBLIC_VIEWS = {'login_page', 'user_login', 'accounts/login/',
                          'pwa_manifest', 'pwa_service_worker', 'pwa_offline',  # a browser fetches these without a session
                          'fees_razorpay_webhook',  # Razorpay's callback: no login, protected by the college's webhook secret
                          'fees_online_callback',  # the browser coming back from Razorpay Checkout: checked by the payment signature
-                         'fees_parent_pay'}  # a parent's one-time payment link: the unguessable token is the key
+                         'fees_parent_pay',  # a parent's one-time payment link: the unguessable token is the key
+                         'set_password'}  # the onboarding link: the one-time password-reset token is the key
 
 
 ADMIN_PREFIX = '/platform-admin/'  # the 2FA, platform-staff-only Django admin (tested in test_admin_2fa.py)

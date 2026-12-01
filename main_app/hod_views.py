@@ -70,6 +70,8 @@ def admin_home(request):
         "student_count_list_in_course": js_json(student_count_list_in_course),
         "course_name_list": js_json(programme_name_list),
     }
+    from dashboard.setup import progress
+    context['setup_done'], context['setup_total'] = progress()
     return render(request, 'hod_template/home_content.html', context)
 
 
