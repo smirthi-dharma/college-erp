@@ -157,3 +157,13 @@ def management_user_active(request, pk):
     user.save()
     messages.success(request, 'Activated.' if user.is_active else 'Deactivated: this person can no longer sign in.')
     return redirect('management_users')
+
+
+@admin_only
+@require_GET
+def setup_checklist(request):
+    from .setup import steps
+    rows = steps()
+    required = [s for s in rows if s.required]
+    return render(request, 'dashboard/setup.html', {'steps': rows, 'done': sum(s.done for s in required), 'total': len(required),
+                                                    'page_title': 'Setting up your college'})

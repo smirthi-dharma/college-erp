@@ -68,6 +68,7 @@ Postgres is not in it: that is Supabase.
 | `AUDIT_CLIENT_IP_HEADER` | `HTTP_X_FORWARDED_FOR` (Coolify's proxy sets it; switch to `HTTP_CF_CONNECTING_IP` once Cloudflare proxying is on) |
 | `REDIS_PASSWORD` | a long random string: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`. Used by Redis and by the app; no other setup |
 | `FIELD_ENCRYPTION_KEYS` | one key from `python manage.py new_encryption_key`. **Back it up first** (`docs/KEY_MANAGEMENT.md`) |
+| `COLLEGE_BASE_DOMAIN` | `staging.ourerp.in` on staging, `ourerp.in` live: a college onboarded with code `svce` gets `svce.<this>` (needs the wildcard DNS record) |
 | `RAZORPAY_MODE` | `test` on staging (only Razorpay test keys are accepted); `live` on production only |
 | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | from your Meta app (`docs/WHATSAPP_DIGEST_ACCEPTANCE.md`); may stay empty until you test WhatsApp: the digest then fails safely |
 | `SENTRY_DSN` | from a new Sentry project (US or EU is accepted); empty switches error tracking off. `SENTRY_ENVIRONMENT` defaults to `staging`. No personal data is sent (`docs/BACKUPS.md` section 6) |
@@ -94,6 +95,10 @@ python manage.py create_platform_admin demo you@yourcompany.in                  
 python manage.py seed_demo --schema demo                                                        # optional: sample data for a demo
 ```
 Open `https://demo.staging.ourerp.in/`, log in, change the password. The bare `staging.ourerp.in` returns 404 by design (no college).
+
+Every college after the first: sign in to `https://demo.staging.ourerp.in/platform-admin/` (with your authenticator code),
+open **Colleges -> Onboard a college**, and send the one-time set-password link it shows to the college's admin. No terminal
+needed. The same page pauses and resumes a college and makes a new link (`docs/ONBOARDING_ACCEPTANCE.md`).
 
 ## G. Smoke test, and then tell me
 1. Log in as the college admin, open Student 360 and Attendance. 2. Open `https://staging.ourerp.in/` (404 expected).

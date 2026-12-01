@@ -16,6 +16,25 @@ class PlatformAdminSite(OTPAdminSite):
     def __init__(self, name='admin'):
         super().__init__(name)
 
+    def get_urls(self):
+        from functools import partial, update_wrapper
+
+        from django.urls import path
+
+        from . import platform_views as v
+
+        def wrap(view):
+            inner = self.admin_view(update_wrapper(partial(view, self), view))
+            inner.platform_admin_view = True  # LoginCheckMiddleWare: guarded by admin_view (has_permission below)
+            return inner
+        return [
+            path('colleges/', wrap(v.colleges), name='platform_colleges'),
+            path('colleges/onboard/', wrap(v.onboard), name='platform_onboard'),
+            path('colleges/<int:pk>/link/', wrap(v.new_link), name='platform_new_link'),
+            path('colleges/<int:pk>/pause/', wrap(v.pause), name='platform_pause'),
+            path('colleges/<int:pk>/resume/', wrap(v.resume), name='platform_resume'),
+        ] + super().get_urls()
+
     def has_permission(self, request):
         user = request.user
         return bool(

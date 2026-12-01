@@ -8,6 +8,7 @@
 {% endblock breadcrumb %}
 
 {% block content %}
+    {% if setup_done < setup_total %}<div class="alert alert-info" id="setup-banner">Setting up your college: <strong>{{ setup_done }} of {{ setup_total }}</strong> steps done. <a href="{% url 'setup_checklist' %}">Open the setup checklist</a></div>{% endif %}
     <!-- Stats Cards -->
     <div class="stats-grid">
         <div class="stat-card">
