@@ -5,6 +5,7 @@ before it is created and nothing that already exists is changed (so edits made t
 All phone numbers are obviously fake (+91 90000 000xx); no real person's data is used.
 """
 import datetime
+import decimal
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -156,7 +157,47 @@ class Command(BaseCommand):
                 marked += 1
         counts['classes marked'] = marked
         self.seed_fees(user, schema, batch, students, admin_user, today, counts)
+        self.seed_obe(offerings[0], students, staff.admin, today, counts)
         return counts
+
+    def seed_obe(self, offering, students, teacher, today, counts):
+        """CO-PO: five COs for the first subject, a CO-PO map and one locked internal test with question-wise marks.
+        Added only when the subject has no COs yet, so edits made through the app are never overwritten."""
+        from obe import services as obe
+        from obe.models import Assessment, CoPoMap, CourseOutcome, ProgrammeOutcome, Question, QuestionCO
+        subject = offering.subject
+        if CourseOutcome.objects.filter(subject=subject).exists():
+            counts['course outcomes'] = 0
+            return
+        statements = ['Write simple Python programs using variables, expressions and input/output',
+                      'Use conditionals and loops to solve problems', 'Decompose a problem into functions',
+                      'Use lists, dictionaries and files to process data', 'Debug and test small programs']
+        cos = [CourseOutcome.objects.create(subject=subject, code='CO%d' % n, statement=text, bloom_level=level, order=n)
+               for n, (text, level) in enumerate(zip(statements, ['L2', 'L3', 'L3', 'L3', 'L4'], strict=True), start=1)]
+        pos = {p.code: p for p in ProgrammeOutcome.objects.filter(po_set='NBA_UG_ENGG_GAPC4')}
+        for co, cells in zip(cos, [{'PO1': 3, 'PO2': 2}, {'PO1': 2, 'PO2': 3, 'PO3': 1}, {'PO2': 2, 'PO3': 3},
+                                   {'PO1': 2, 'PO5': 2}, {'PO4': 2, 'PO5': 3, 'PO11': 1}], strict=True):
+            for code, strength in cells.items():
+                CoPoMap.objects.create(course_outcome=co, outcome=pos[code], strength=strength)
+        test = Assessment.objects.create(offering=offering, name='Internal test 1', held_on=today - datetime.timedelta(days=7),
+                                         created_by=teacher)
+        layout = [('1a', 2, {0: 100}), ('1b', 2, {1: 100}), ('2', 10, {1: 50, 2: 50}), ('3', 10, {3: 100}), ('4', 16, {4: 60, 2: 40})]
+        questions = []
+        for order, (label, maximum, shares) in enumerate(layout, start=1):
+            q = Question.objects.create(assessment=test, label=label, max_marks=maximum, order=order, bloom_level='L3')
+            for index, share in shares.items():
+                QuestionCO.objects.create(question=q, course_outcome=cos[index], share=share)
+            questions.append((q, maximum))
+        entries = {}
+        for i, student in enumerate(students):
+            for j, (q, maximum) in enumerate(questions):
+                if i == 6 and j >= 3:
+                    entries[(student.pk, q.pk)] = (None, True)  # absent for the second half
+                else:
+                    entries[(student.pk, q.pk)] = (decimal.Decimal(maximum * ((i * 3 + j * 5) % 7 + 4)) / 10, False)
+        obe.save_marks(test, entries, teacher)
+        obe.lock(test, teacher)
+        counts['course outcomes'] = len(cos)
 
     def seed_fees(self, user, schema, batch, students, admin_user, today, counts):
         """Fees: an Accounts login, a structure for the demo batch (one instalment overdue, one coming), charges, one approved

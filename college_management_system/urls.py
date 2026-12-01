@@ -30,6 +30,7 @@ urlpatterns = [
     path("", include('messaging.urls')),
     path("", include('dashboard.urls')),
     path("", include('fees.urls')),
+    path("", include('obe.urls')),
     # The inherited code had no registration/login.html (500). Login lives at "/".
     path("accounts/login/", public_view(RedirectView.as_view(pattern_name='login_page'))),
     path("accounts/", include("django.contrib.auth.urls")),

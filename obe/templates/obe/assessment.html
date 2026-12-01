@@ -1,0 +1,31 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid"><div class="card"><div class="card-body">
+  <p>{{ assessment.get_kind_display }}{% if assessment.held_on %}, {{ assessment.held_on }}{% endif %}. Total {{ total.normalize }} marks. Status: <strong>{{ assessment.get_status_display }}</strong>.
+    <a href="{% url 'obe_marks' assessment.pk %}">Marks</a> &middot; <a href="{% url 'obe_offering' offering.pk %}">Back to the offering</a></p>
+  <table class="table table-bordered"><thead class="thead-dark"><tr><th>Question</th><th>Marks</th><th>Bloom</th><th>COs (share)</th><th></th></tr></thead><tbody>
+  {% for q in questions %}<tr><td>{{ q.label }}</td><td>{{ q.max_marks.normalize }}</td><td>{{ q.bloom_level|default:"-" }}</td><td>{% for s in q.co_shares.all %}{{ s.course_outcome.code }} {{ s.share }}%{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-danger">none</span>{% endfor %}</td>
+    <td>{% if not assessment.locked %}<a class="btn btn-sm btn-info" href="?q={{ q.pk }}">Edit</a>
+      <form method="post" action="{% url 'obe_question_delete' q.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Remove</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5">No questions yet.</td></tr>{% endfor %}</tbody></table>
+  {% if not assessment.locked %}
+    <h5>{% if editing %}Edit question {{ editing.label }}{% else %}Add a question{% endif %}</h5>
+    {% if not cos %}<div class="alert alert-warning">This subject has no COs yet: the college admin adds them first.</div>{% endif %}
+    <form method="post" novalidate>{% csrf_token %}{% if editing %}<input type="hidden" name="question" value="{{ editing.pk }}">{% endif %}
+      {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+      <div class="form-row">
+        <div class="col-md-2"><label for="{{ form.label.id_for_label }}">Label</label>{{ form.label }}{% for e in form.label.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}</div>
+        <div class="col-md-2"><label for="{{ form.max_marks.id_for_label }}">Marks</label>{{ form.max_marks }}{% for e in form.max_marks.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}</div>
+        <div class="col-md-3"><label for="{{ form.bloom_level.id_for_label }}">Bloom level</label>{{ form.bloom_level }}</div>
+      </div>
+      <p class="mt-2 mb-1">CO share in % (must add up to 100):</p>
+      <div class="form-row">{% for f in form.share_fields %}<div class="col-auto"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+      <button class="btn btn-primary mt-3">Save question</button>{% if editing %} <a class="btn btn-secondary mt-3" href="{% url 'obe_assessment' assessment.pk %}">Cancel</a>{% endif %}
+    </form>
+    {% if questions %}<form method="post" action="{% url 'obe_lock' assessment.pk %}" class="mt-4">{% csrf_token %}<button class="btn btn-warning">Lock this assessment</button> <small class="text-muted">After locking, only the college admin can change marks, with a reason.</small></form>{% endif %}
+  {% elif is_admin %}
+    <form method="post" action="{% url 'obe_unlock' assessment.pk %}">{% csrf_token %}<button class="btn btn-outline-warning">Unlock (let the teacher edit again)</button></form>
+  {% endif %}
+</div></div></div></section>
+{% endblock content %}
