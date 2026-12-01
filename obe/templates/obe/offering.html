@@ -1,0 +1,29 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  <p>{{ offering.subject.name }}, {{ offering.term }}, taught by {{ offering.faculty }}. {{ data.students }} student(s). <a href="{% url 'obe_subject' offering.subject_id %}">COs and CO-PO map</a></p>
+  <div class="card"><div class="card-header"><h3 class="card-title">Assessments</h3></div><div class="card-body">
+    <table class="table table-bordered"><thead class="thead-dark"><tr><th>Name</th><th>Kind</th><th>Date</th><th>Questions</th><th>Status</th><th></th></tr></thead><tbody>
+    {% for a in assessments %}<tr><td>{{ a.name }}</td><td>{{ a.get_kind_display }}</td><td>{{ a.held_on|default:"" }}</td><td>{{ a.n }}</td><td>{{ a.get_status_display }}</td>
+      <td>{% if can_write %}<a class="btn btn-info btn-sm" href="{% url 'obe_assessment' a.pk %}">Questions</a> <a class="btn btn-outline-primary btn-sm" href="{% url 'obe_marks' a.pk %}">Marks</a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6">No assessments yet.</td></tr>{% endfor %}</tbody></table>
+    {% if can_write %}<a class="btn btn-primary" href="{% url 'obe_assessment_new' offering.pk %}">Add an assessment</a>{% endif %}
+  </div></div>
+  <div class="card" id="attainment"><div class="card-header"><h3 class="card-title">CO attainment</h3></div><div class="card-body table-responsive">
+    <p class="text-muted">Rule {% if data.rule.pk %}v{{ data.rule.version }}{% else %}defaults{% endif %}: a student attains a CO when their score is {% if data.rule.target_mode == 'fixed' %}at least {{ data.rule.threshold_pct }}% of the marks{% else %}above the class average{% endif %}; level 3 from {{ data.rule.level3_pct }}% of students, 2 from {{ data.rule.level2_pct }}%, 1 from {{ data.rule.level1_pct }}%.</p>
+    {% if data.missing %}<div class="alert alert-warning">{{ data.missing }} mark(s) not entered yet: those students are counted only on the questions they have marks for.</div>{% endif %}
+    {% if data.untagged %}<div class="alert alert-warning">{{ data.untagged }} question(s) have no CO and are not counted.</div>{% endif %}
+    <table class="table table-bordered"><thead class="thead-light"><tr><th>CO</th><th>Students counted</th><th>Attaining</th><th>% attaining</th><th>Class average %</th><th>Level</th></tr></thead><tbody>
+    {% for co, r in co_rows %}<tr data-co="{{ co.code }}"><td>{{ co.code }}</td><td>{{ r.counted }}</td><td>{{ r.attained }}</td><td>{{ r.percent|default_if_none:"-" }}</td><td>{{ r.class_average|default_if_none:"-" }}</td><td><strong>{{ r.level|default_if_none:"-" }}</strong></td></tr>
+    {% empty %}<tr><td colspan="6">This subject has no COs yet.</td></tr>{% endfor %}</tbody></table>
+    <h5>CO-PO matrix and course values</h5>
+    <table class="table table-sm table-bordered"><thead class="thead-light"><tr><th></th>{% for o, v in po_row %}<th title="{{ o.title }}">{{ o.code }}</th>{% endfor %}</tr></thead><tbody>
+    {% for co, cells in matrix %}<tr><th>{{ co.code }}</th>{% for v in cells %}<td>{{ v|default_if_none:"-" }}</td>{% endfor %}</tr>{% endfor %}
+    <tr class="table-info"><th>Course value</th>{% for o, v in po_row %}<td data-po="{{ o.code }}"><strong>{{ v|default_if_none:"-" }}</strong></td>{% endfor %}</tr></tbody></table>
+    <a class="btn btn-outline-secondary" href="{% url 'obe_offering_export' offering.pk %}">Download Excel</a>
+    {% if can_write %}<form method="post" action="{% url 'obe_snapshot' offering.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-primary">Save snapshot (evidence)</button></form>{% endif %}
+    {% if snapshots %}<h5 class="mt-4">Snapshots</h5><ul>{% for s in snapshots %}<li>{{ s.created_at|date:"j M Y H:i" }} by {{ s.created_by }}, rule v{{ s.rule_version }}, inputs {{ s.inputs_hash|slice:":12" }}</li>{% endfor %}</ul>{% endif %}
+  </div></div>
+</div></section>
+{% endblock content %}

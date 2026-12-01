@@ -57,6 +57,11 @@
         </div>
 
         <div class="nav-item">
+            {% url 'obe_home' as obe_home %}
+            <a href="{{ obe_home }}" class="nav-link {% if '/obe/' in request.path %}active{% endif %}"><i class="nav-icon fas fa-bullseye"></i><span class="nav-text">CO-PO attainment</span></a>
+        </div>
+
+        <div class="nav-item">
             {% url 'import_home' as import_home %}
             <a href="{{ import_home }}" class="nav-link {% if 'import' in request.path %}active{% endif %}">
                 <i class="nav-icon fas fa-file-excel"></i>
@@ -126,6 +131,10 @@
         <div class="nav-item">
             {% url 'shortage_report' as shortage_report %}
             <a href="{{ shortage_report }}" class="nav-link {% if shortage_report == request.path %}active{% endif %}"><i class="nav-icon fas fa-exclamation-triangle"></i><span class="nav-text">Attendance shortage</span></a>
+        </div>
+        <div class="nav-item">
+            {% url 'obe_home' as obe_home %}
+            <a href="{{ obe_home }}" class="nav-link {% if '/obe/' in request.path %}active{% endif %}"><i class="nav-icon fas fa-bullseye"></i><span class="nav-text">CO-PO attainment</span></a>
         </div>
         <div class="nav-item">
             {% url 'onduty_review' as onduty_review %}
@@ -199,6 +208,11 @@
                 <i class="nav-icon fas fa-edit"></i>
                 <span class="nav-text">Edit Results</span>
             </a>
+        </div>
+
+        <div class="nav-item">
+            {% url 'obe_home' as obe_home %}
+            <a href="{{ obe_home }}" class="nav-link {% if '/obe/' in request.path %}active{% endif %}"><i class="nav-icon fas fa-bullseye"></i><span class="nav-text">CO-PO attainment</span></a>
         </div>
 
         <div class="nav-item">
