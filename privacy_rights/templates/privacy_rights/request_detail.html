@@ -22,6 +22,10 @@
         <dt class="col-sm-3">Correction outcome</dt><dd class="col-sm-9">{{ case.get_correction_outcome_display }}</dd>
       {% endif %}
       {% if case.response_summary %}<dt class="col-sm-3">Response</dt><dd class="col-sm-9">{{ case.response_summary|linebreaksbr }}</dd>{% endif %}
+      {% if is_college_admin and case.request_type == 'erasure' %}
+        <dt class="col-sm-3">Retention review</dt><dd class="col-sm-9">{% if case.erasure_review_completed %}Complete{% else %}Not complete{% endif %}</dd>
+        {% if case.erasure_review_notes %}<dt class="col-sm-3">Review basis</dt><dd class="col-sm-9">{{ case.erasure_review_notes|linebreaksbr }}</dd>{% endif %}
+      {% endif %}
       {% if is_college_admin and case.internal_notes %}<dt class="col-sm-3">Internal notes</dt><dd class="col-sm-9">{{ case.internal_notes|linebreaksbr }}</dd>{% endif %}
     </dl>
     {% if case.request_type == 'access' and case.student_id and case.identity_status == 'verified' and case.status != 'declined' %}
@@ -31,7 +35,7 @@
   </div></div>
   {% if is_college_admin %}
   <div class="card mt-3"><div class="card-header">Review request</div><div class="card-body">
-    <p>Confirm the requester's identity before sharing information or acting on an erasure request. Check applicable retention duties with the college's privacy contact. A correction outcome records the review result and does not change student records.</p>
+    <p>Confirm the requester's identity before sharing information or acting on an erasure request. Check applicable retention duties with the college's privacy contact. Erasure cases need a documented retention review before closure; saving a review does not delete or anonymise records. A correction outcome records the review result and does not change student records.</p>
     <form method="post" action="{% url 'privacy_request_review' case.pk %}">{% csrf_token %}{{ review_form.as_p }}
       <button class="btn btn-primary" type="submit">Save review</button>
     </form>
