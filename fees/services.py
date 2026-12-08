@@ -558,13 +558,15 @@ def record_refund(receipt, amount, user=None, refund_id=None, reference='', reas
                                  reason=(reason or '').strip(), recorded_by=user)
 
 
-def make_link(student, user, days=7):
+def make_link(student, user, days=7, amount=None):
+    """A one-time parent payment link for `amount` (default: everything due today), never more than is due."""
     import secrets
 
     from .models import PayLink
     due = total_due(student)
     if due <= 0:
         raise FeeError('Nothing is due, so there is nothing to pay.')
+    due = min(due, amount) if amount else due
     return PayLink.objects.create(token=secrets.token_urlsafe(32), student=student, amount=due, created_by=user,
                                   expires_at=timezone.now() + datetime.timedelta(days=days))
 

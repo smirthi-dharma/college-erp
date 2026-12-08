@@ -19,9 +19,12 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-# template key -> language code -> template name approved in Meta's WhatsApp Manager. Four body variables each.
+# template key -> language code -> template name approved in Meta's WhatsApp Manager.
+# absence_digest: four body variables; fee_reminder and fee_reminder_office: three (docs/FEE_REMINDERS_ACCEPTANCE.md).
 TEMPLATES = {
     'absence_digest': {'en': 'absence_digest_en', 'ta': 'absence_digest_ta'},
+    'fee_reminder': {'en': 'fee_reminder_en', 'ta': 'fee_reminder_ta'},  # with payment links
+    'fee_reminder_office': {'en': 'fee_reminder_office_en', 'ta': 'fee_reminder_office_ta'},  # no online payment
 }
 LANGUAGES = ('en', 'ta')
 API_VERSION = os.environ.get('WHATSAPP_API_VERSION', 'v21.0')

@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from main_app.models import Attendance
 
-from .models import DigestMessage, DigestRun, DigestSettings
+from .models import ABSENCE, FEES, DigestMessage, DigestRun, DigestSettings
 
 COLUMNS = OrderedDict([
     ('eligible', 'Guardians to tell'), ('sent', 'Sent'), ('delivered', 'Delivered'), ('read', 'Read'),
@@ -17,8 +17,8 @@ COLUMNS = OrderedDict([
 ])
 
 
-def daily_counts(day, mode):
-    by_status = Counter(DigestMessage.objects.filter(digest_date=day, mode=mode).values_list('status', flat=True))
+def daily_counts(day, mode, kind=ABSENCE):
+    by_status = Counter(DigestMessage.objects.filter(digest_date=day, mode=mode, kind=kind).values_list('status', flat=True))
     accepted = sum(by_status[s] for s in DigestMessage.ACCEPTED)
     delivered = by_status[DigestMessage.DELIVERED] + by_status[DigestMessage.READ]
     return {
@@ -37,12 +37,13 @@ def late_marked(day):
 
 
 def day_report(day):
-    live = DigestRun.objects.filter(date=day, mode=DigestRun.LIVE).first()
-    dry = DigestRun.objects.filter(date=day, mode=DigestRun.DRY).first()
+    runs = {(r.kind, r.mode): r for r in DigestRun.objects.filter(date=day)}
     return {
         'day': day, 'counts': daily_counts(day, DigestRun.LIVE), 'dry_counts': daily_counts(day, DigestRun.DRY),
-        'live_run': live, 'dry_run': dry, 'late_marked': late_marked(day),
-        'messages': DigestMessage.objects.filter(digest_date=day).select_related('guardian').order_by('mode', 'status', 'id'),
+        'live_run': runs.get((ABSENCE, DigestRun.LIVE)), 'dry_run': runs.get((ABSENCE, DigestRun.DRY)), 'late_marked': late_marked(day),
+        'fee_counts': daily_counts(day, DigestRun.LIVE, FEES), 'fee_dry_counts': daily_counts(day, DigestRun.DRY, FEES),
+        'fee_live_run': runs.get((FEES, DigestRun.LIVE)), 'fee_dry_run': runs.get((FEES, DigestRun.DRY)),
+        'messages': DigestMessage.objects.filter(digest_date=day).select_related('guardian').order_by('kind', 'mode', 'status', 'id'),
     }
 
 
