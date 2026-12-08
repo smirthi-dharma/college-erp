@@ -1,12 +1,19 @@
 import json
 import logging
+import smtplib
 
+from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.tokens import default_token_generator
 from django.core.files.storage import default_storage
+from django.core.mail import BadHeaderError, send_mail
 from django.db.models import ProtectedError
 from django.http import JsonResponse
 from django.shortcuts import HttpResponse, get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from django.views.decorators.http import require_POST
 
 from .access import COLLEGE_ADMIN, role_required
@@ -168,6 +175,52 @@ def manage_student(request):
         'page_title': 'Manage Students'
     }
     return render(request, "hod_template/manage_student.html", context)
+
+
+@role_required(COLLEGE_ADMIN, strict=True)
+@require_POST
+def send_account_setup_email(request, user_id):
+    user = get_object_or_404(
+        CustomUser,
+        pk=user_id,
+        user_type__in=(CustomUser.STUDENT, CustomUser.STAFF),
+    )
+    list_url = reverse('manage_staff' if user.user_type == CustomUser.STAFF else 'manage_student')
+    if request.POST.get('confirmed_email') != 'yes':
+        messages.error(request, 'Confirm that you verified this email address with the account holder.')
+        return redirect(list_url)
+    if not user.is_active:
+        messages.error(request, 'This account is inactive; no setup email was sent.')
+        return redirect(list_url)
+    if user.has_usable_password():
+        messages.error(request, 'This account already has a password. Use the password-reset page instead.')
+        return redirect(list_url)
+    if not user.email:
+        messages.error(request, 'This account has no email address.')
+        return redirect(list_url)
+
+    uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    confirm_path = reverse('password_reset_confirm', kwargs={'uidb64': uidb64, 'token': token})
+    setup_url = request.build_absolute_uri(confirm_path)
+    body = render_to_string('registration/account_setup_email.txt', {'setup_url': setup_url})
+    try:
+        sent = send_mail(
+            'Set up your College ERP password',
+            body,
+            settings.DEFAULT_FROM_EMAIL,
+            [user.email],
+            fail_silently=False,
+        )
+    except (OSError, smtplib.SMTPException, BadHeaderError):
+        logger.exception('Account setup email delivery failed for user id %s', user.pk)
+        messages.error(request, 'The email could not be sent. Check the email settings and try again.')
+        return redirect(list_url)
+    if sent:
+        messages.success(request, 'A one-time password setup link was sent.')
+    else:
+        messages.error(request, 'The email could not be sent. Check the email settings and try again.')
+    return redirect(list_url)
 
 
 @role_required(COLLEGE_ADMIN)

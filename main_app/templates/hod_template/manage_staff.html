@@ -48,6 +48,13 @@
                                     </td>
                                     <td>
                                         <a href="{% url 'edit_staff' staff.staff.id %}" class="btn btn-info">Edit</a> - 
+                                        {% if not staff.has_usable_password and staff.is_active and staff.email %}
+                                        <form method="post" action="{% url 'send_account_setup_email' staff.pk %}" style="display:inline">
+                                            {% csrf_token %}
+                                            <label class="small"><input type="checkbox" name="confirmed_email" value="yes" required> I verified this email</label>
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">Send setup link</button>
+                                        </form>
+                                        {% endif %}
                                         <form method="post" action="{% url 'delete_staff' staff.staff.id %}" style="display:inline" onsubmit="return confirm('Are you sure about this ?')">{% csrf_token %}<button type="submit" class="btn btn-danger">Delete</button></form>
                                     
                                     </td>

@@ -42,6 +42,8 @@ urlpatterns = [
     path("student/add/", hod_views.add_student, name='add_student'),
     path("staff/manage/", hod_views.manage_staff, name='manage_staff'),
     path("student/manage/", hod_views.manage_student, name='manage_student'),
+    path("admin/accounts/<int:user_id>/setup-email/", hod_views.send_account_setup_email,
+         name='send_account_setup_email'),
     path("staff/edit/<int:staff_id>", hod_views.edit_staff, name='edit_staff'),
     path("staff/delete/<int:staff_id>",
          hod_views.delete_staff, name='delete_staff'),

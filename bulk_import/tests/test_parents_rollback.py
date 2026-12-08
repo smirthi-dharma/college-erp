@@ -206,6 +206,18 @@ class RollbackTests(ImportTestBase):
             user.save()
         self.assertContains(self.rollback(batch), 'already logged in')
 
+    def test_setting_a_password_blocks_rollback_before_the_first_login(self):
+        batch = self.import_students(1)
+        with tenant_context(self.college_a):
+            user = CustomUser.objects.get(email='s1@a.in')
+            user.set_password('Sup3r-secret-pw')  # pragma: allowlist secret
+            user.save()
+            self.assertIsNone(user.last_login)
+
+        self.assertContains(self.rollback(batch), 'already set a password')
+        with tenant_context(self.college_a):
+            self.assertTrue(CustomUser.objects.filter(email='s1@a.in').exists())
+
     def test_parent_links_block_a_students_rollback_until_the_parents_are_rolled_back(self):
         students = self.import_students(2)
         self.run_import('parents', PARENT_HEADERS, [parent_row('21CS001'), parent_row('21CS002', primary='no')])

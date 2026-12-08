@@ -1,0 +1,5 @@
+Your College ERP account is ready. Set your password using this one-time link:
+
+{{ setup_url }}
+
+The link expires in 24 hours. Do not forward it. If you did not expect this message, contact your college office.
