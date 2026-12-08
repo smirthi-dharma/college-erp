@@ -79,6 +79,7 @@ TENANT_APPS = [
     'audit_trail',
     'axes',
     'django_otp',
+    'django_otp.plugins.otp_static',
     'django_otp.plugins.otp_totp',
 ]
 
@@ -301,6 +302,7 @@ PLATFORM_ADMIN_EMAILS = [e.strip().lower() for e in os.environ.get('PLATFORM_ADM
 # Not the default /admin/ path (the HoD dashboard already lives under /admin/home/).
 ADMIN_URL = (os.environ.get('DJANGO_ADMIN_URL') or 'platform-admin/').lstrip('/')
 OTP_TOTP_ISSUER = 'College ERP'
+OTP_STATIC_THROTTLE_FACTOR = 1
 
 
 # --- WhatsApp messaging and background jobs --------------------------------------------------
