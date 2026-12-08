@@ -1,0 +1,24 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid"><div class="card"><div class="card-body">
+  <h5>{{ student }} {% if student.roll_number %}({{ student.roll_number }}){% endif %}</h5>
+  {% if problems %}
+    <div class="alert alert-warning" id="erase-blocked"><strong>Cannot erase yet.</strong><ul class="mb-0">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+  {% else %}
+    <p><strong>This cannot be undone.</strong> Download a copy first if the student asked for one.</p>
+    <p>Replaced or cleared: name, e-mail, phone, address, gender, photo, date of birth, roll number; the login is switched off for good.
+       A parent linked only to this student is anonymised and the text of WhatsApp messages sent to them is cleared; a parent shared
+       with a brother or sister is only unlinked.</p>
+    <p>Kept, without the student's details, because the law or accreditation needs them: classes, attendance, marks, fees ledger and receipts,
+       consent evidence, the audit log and the record-access log.</p>
+    <form method="post" novalidate>{% csrf_token %}
+      {% if linked %}<input type="hidden" name="request" value="{{ linked.pk }}"><p>This will also complete request #{{ linked.pk }}.</p>{% endif %}
+      {% for error in form.confirm.errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+      <div class="form-group"><label for="{{ form.confirm.id_for_label }}">Type the student's {{ word_kind }} to confirm</label>{{ form.confirm }}</div>
+      <button class="btn btn-danger" id="erase-button">Erase personal data</button>
+    </form>
+  {% endif %}
+  <a class="btn btn-secondary mt-3" href="{% if linked %}{% url 'privacy_request' linked.pk %}{% else %}{% url 'privacy_home' %}{% endif %}">Back</a>
+</div></div></div></section>
+{% endblock content %}

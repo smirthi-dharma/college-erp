@@ -21,6 +21,7 @@ def steps():
     from main_app.models import CustomUser, Staff, Student
     from messaging.models import DigestSettings
     from obe.models import CourseOutcome
+    from privacy.models import PrivacySettings
     return [
         Step('Departments and programmes', 'Add each department and the programmes it runs.', reverse('academics_home'),
              Programme.objects.exists()),
@@ -43,6 +44,8 @@ def steps():
              required=False),
         Step('WhatsApp to parents', 'Turn on the daily absence message (try a dry run first).', reverse('messaging_settings'),
              DigestSettings.objects.filter(enabled=True).exists(), required=False),
+        Step('Privacy contact', 'Name the grievance officer shown on the privacy notice (DPDP Act).', reverse('privacy_settings'),
+             PrivacySettings.objects.exclude(officer_name='').exists(), required=False),
         Step('Course outcomes', 'COs and the CO-PO map for each subject, for accreditation.', reverse('obe_home'),
              CourseOutcome.objects.exists(), required=False),
     ]

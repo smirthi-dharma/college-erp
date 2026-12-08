@@ -13,7 +13,7 @@ copied into the repo folder.
 | Pilot items built | 1 Institution setup, 2 Bulk import, 3 Student 360, 4 Attendance + shortage, 7a WhatsApp absence digest, 8 Principal dashboard, PWA. |
 | Pilot items missing | **5 CO-PO attainment** (part 1 built 2026-12-01 with defaults; SEE, rubrics, surveys, NBA/NAAC exports left), **6 Fees + Razorpay** (notes only), 7b fee and marks WhatsApp alerts. |
 | Not proven in the field | No staging server live, no real Android phone test, no 30-second attendance timing, no real principal has used it, no Meta test-number run. |
-| Non-negotiables open | DPDP export/deletion, monthly restore test actually run on staging, CSP `unsafe-inline`. |
+| Non-negotiables open | DPDP: parent logins and retention-based deletion (export, requests and erasure built 2026-12-08), monthly restore test actually run on staging, CSP `unsafe-inline`. |
 
 ## 2. The market (what a college compares us against)
 
@@ -49,7 +49,7 @@ reports for its IQAC, and we can support it without touching the database by han
    one principal walk-through.
 4. **College onboarding without a shell.** BUILT 2026-12-01 (`docs/ONBOARDING_ACCEPTANCE.md`) except the plan, the student cap and set-password e-mails for imported users. Platform admin page: create college, subdomain, first admin, plan,
    student cap, suspend; set-password e-mails for imported users.
-5. **DPDP basics.** Privacy notice, data export for a student/guardian, deletion/anonymisation request flow, data
+5. **DPDP basics.** BUILT 2026-12-08 (`docs/DPDP_ACCEPTANCE.md`): public privacy notice, requests with answer dates, Excel copy of a student's data, erasure by anonymisation. Privacy notice, data export for a student/guardian, deletion/anonymisation request flow, data
    processing agreement template.
 6. **Commercial pack.** Terms of service, DPA, SLA, price sheet, onboarding checklist, support channel.
 
