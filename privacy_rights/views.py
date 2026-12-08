@@ -6,16 +6,43 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from main_app.access import COLLEGE_ADMIN, STUDENT, role_required
+from main_app.access import COLLEGE_ADMIN, STUDENT, public_view, role_required
 from main_app.models import Student
 
 from .exports import EXPORT_SCOPE_VERSION, build_student_export
-from .forms import AdminIntakeForm, RequestReviewForm, StudentRequestForm
-from .models import DataRightsExportLog, DataRightsRequest
+from .forms import AdminIntakeForm, PrivacyNoticeForm, RequestReviewForm, StudentRequestForm
+from .models import CollegePrivacyNotice, DataRightsExportLog, DataRightsRequest
 
 
 def _student_for(user):
     return get_object_or_404(Student, admin=user)
+
+
+@public_view
+@require_GET
+def privacy_notice(request):
+    notice = CollegePrivacyNotice.objects.filter(pk=1).first()
+    tenant = getattr(request, 'tenant', None)
+    return render(request, 'privacy_rights/notice.html', {
+        'notice': notice,
+        'college_name': getattr(tenant, 'name', 'College'),
+        'page_title': 'Privacy notice',
+    })
+
+
+@role_required(COLLEGE_ADMIN, strict=True)
+@require_http_methods(['GET', 'POST'])
+def privacy_notice_settings(request):
+    notice, _created = CollegePrivacyNotice.objects.get_or_create(pk=1)
+    form = PrivacyNoticeForm(request.POST or None, instance=notice)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'The college privacy notice and contact details were saved.')
+        return redirect('privacy_notice_settings')
+    return render(request, 'privacy_rights/notice_settings.html', {
+        'form': form,
+        'page_title': 'College privacy notice settings',
+    })
 
 
 @role_required(COLLEGE_ADMIN, STUDENT, strict=True)
