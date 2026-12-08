@@ -22,7 +22,7 @@
     <div id="submitbar"><button type="submit" class="btn btn-success btn-lg btn-block" id="submitbtn">Submit ({{ absent }} absent)</button></div>
   </form>
 </div></section>
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function(){
   var form=document.getElementById('attform'),rows=form.querySelectorAll('.att-row'),btn=document.getElementById('submitbtn'),dk=form.dataset.draft,order=['present','absent','on_duty'];
   function count(){var n=0;rows.forEach(function(r){if(r.querySelector('select').value==='absent')n++;});btn.textContent='Submit ('+n+' absent)';}

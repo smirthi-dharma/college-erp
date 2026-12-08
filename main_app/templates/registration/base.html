@@ -38,12 +38,12 @@
     <!-- /.login-box -->
 
     <!-- jQuery -->
-    <script src="{% static 'plugins/jquery/jquery.min.js' %}"></script>
-    <script>$.ajaxSetup({headers: {'X-CSRFToken': '{{ csrf_token }}'}});</script>
+    <script nonce="{{ request.csp_nonce }}" src="{% static 'plugins/jquery/jquery.min.js' %}"></script>
+    <script nonce="{{ request.csp_nonce }}">$.ajaxSetup({headers: {'X-CSRFToken': '{{ csrf_token }}'}});</script>
     <!-- Bootstrap 4 -->
-    <script src="{% static 'plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <script nonce="{{ request.csp_nonce }}" src="{% static 'plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
     <!-- AdminLTE App -->
-    <script src="{% static 'dist/js/adminlte.min.js' %}"></script>
+    <script nonce="{{ request.csp_nonce }}" src="{% static 'dist/js/adminlte.min.js' %}"></script>
 
 </body>
 

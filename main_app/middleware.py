@@ -1,9 +1,18 @@
+import base64
+import secrets
+
 from django.conf import settings
 from django.http import HttpResponseForbidden
 
 
-def build_csp(directives):
-    return '; '.join('%s %s' % (name, ' '.join(values)) for name, values in directives.items())
+def build_csp(directives, nonce=None):
+    parts = []
+    for name, sources in directives.items():
+        sources = list(sources)
+        if name == 'script-src' and nonce:
+            sources.append("'nonce-%s'" % nonce)
+        parts.append('%s %s' % (name, ' '.join(sources)))
+    return '; '.join(parts)
 
 
 class SecurityHeadersMiddleware:
@@ -15,9 +24,10 @@ class SecurityHeadersMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        request.csp_nonce = base64.b64encode(secrets.token_bytes(16)).decode('ascii')
         response = self.get_response(request)
         header = 'Content-Security-Policy-Report-Only' if settings.CSP_REPORT_ONLY else 'Content-Security-Policy'
-        response.headers.setdefault(header, build_csp(settings.CSP_DIRECTIVES))
+        response.headers.setdefault(header, build_csp(settings.CSP_DIRECTIVES, request.csp_nonce))
         response.headers.setdefault('Permissions-Policy', self.PERMISSIONS_POLICY)
         return response
 

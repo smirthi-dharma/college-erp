@@ -21,7 +21,7 @@
               <td>
                 <a href="{% url 'academics_edit' key row.obj.pk %}" class="btn btn-info btn-sm">Edit</a>
                 {% if key == 'offerings' %}<a href="{% url 'offering_enrolments' row.obj.pk %}" class="btn btn-primary btn-sm">Enrolments</a>{% endif %}
-                <form method="post" action="{% url 'academics_delete' key row.obj.pk %}" style="display:inline" onsubmit="return confirm('Delete this record?')">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">Delete</button></form>
+                <form method="post" action="{% url 'academics_delete' key row.obj.pk %}" style="display:inline" data-confirm="Delete this record?">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">Delete</button></form>
               </td>
             </tr>
             {% endfor %}

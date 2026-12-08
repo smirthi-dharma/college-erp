@@ -14,5 +14,5 @@
     <a class="btn btn-link" href="{% url 'attendance_class' offering.pk %}?date={{ day|date:'Y-m-d' }}&period={{ period }}">Change this class</a>
   </div></div>
 </div></section>
-<script>try{localStorage.removeItem("{{ draft_key }}");}catch(e){}</script>
+<script nonce="{{ request.csp_nonce }}">try{localStorage.removeItem("{{ draft_key }}");}catch(e){}</script>
 {% endblock content %}
