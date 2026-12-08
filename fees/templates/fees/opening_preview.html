@@ -1,0 +1,24 @@
+{% extends 'main_app/base.html' %}
+{% load fees_tags %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  <p><strong>{{ file_name }}</strong>, due {{ due_date }}{% if charges_fine %}, late fine charged after that{% else %}, no late fine{% endif %}.</p>
+  {% if duplicate %}<div class="alert alert-warning">This exact file was already imported on {{ duplicate.created_at|date:"j M Y" }}.</div>{% endif %}
+  {% if problems %}
+    <div class="alert alert-danger" id="problems">Nothing can be imported until these are fixed{% if more_problems %} (and {{ more_problems }} more){% endif %}.
+      <a href="{% url 'fees_opening_errors' %}">Download the list</a></div>
+    <div class="card"><div class="card-body table-responsive"><table class="table table-sm"><thead><tr><th>Row</th><th>Column</th><th>Problem</th></tr></thead><tbody>
+      {% for row, column, message in problems %}<tr><td>{{ row }}</td><td>{{ column }}</td><td>{{ message }}</td></tr>{% endfor %}</tbody></table></div></div>
+    <p><a class="btn btn-secondary" href="{% url 'fees_opening' %}">Upload a corrected file</a></p>
+  {% else %}
+    <div class="card"><div class="card-body">
+      <p id="summary">{{ plan.rows|length }} balance(s) for {{ plan.students }} student(s), Rs {{ plan.total|rupees }} in all.</p>
+      <table class="table table-sm"><thead><tr><th>Fee structure</th><th>Students</th><th class="text-right">Rs</th></tr></thead><tbody>
+        {% for name, students, total in by_structure %}<tr><td>{{ name }}</td><td>{{ students }}</td><td class="text-right">{{ total|rupees }}</td></tr>{% endfor %}</tbody></table>
+      <form method="post" action="{% url 'fees_opening_confirm' %}">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+        <button class="btn btn-success">Import these balances</button> <a class="btn btn-secondary" href="{% url 'fees_opening' %}">Cancel</a></form>
+    </div></div>
+  {% endif %}
+</div></section>
+{% endblock content %}
