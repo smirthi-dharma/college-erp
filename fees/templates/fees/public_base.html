@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5e64ff">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block title %}Fees{% endblock %} - {{ request.tenant.name }}</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
+           font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f4f5fb; color: #1f2430; }
+    main { max-width: 440px; width: 100%; background: #fff; border-radius: 16px; padding: 28px 24px; text-align: center;
+           box-shadow: 0 2px 14px rgba(40, 50, 90, .12); }
+    h1 { font-size: 1.3rem; margin: 0 0 8px; }
+    p { line-height: 1.5; margin: 8px 0; color: #4a5163; }
+    .amount { font-size: 2rem; font-weight: 700; margin: 12px 0; color: #1f2430; }
+    .btn { display: block; margin-top: 18px; width: 100%; padding: 14px; font-size: 1rem; font-weight: 600; border: 0; border-radius: 10px;
+           background: #1e9e5a; color: #fff; cursor: pointer; text-decoration: none; box-sizing: border-box; }
+    .note { font-size: .85rem; color: #6b7285; }
+    .alert { padding: 12px; border-radius: 10px; margin: 12px 0; background: #eef0ff; }
+    .alert.bad { background: #fde8e8; color: #8a1c1c; } .alert.good { background: #e6f6ec; color: #145c34; } .alert.warn { background: #fff4dc; }
+  </style>
+</head>
+<body><main>
+  <h1>{{ request.tenant.name }}</h1>
+  {% block content %}{% endblock %}
+</main></body>
+</html>

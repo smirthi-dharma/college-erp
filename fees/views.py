@@ -45,6 +45,7 @@ from .models import (
     Receipt,
     rupees,
 )
+from .online_views import AmountForm, RefundForm
 from .services import FeeError
 
 XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -235,6 +236,7 @@ def _account_context(student, **extra):
         'optional_heads': FeeHead.objects.filter(optional=True),
         'assigned': set(OptionalHead.objects.filter(student=student).values_list('head_id', flat=True)),
         'today': timezone.localdate(), 'page_title': 'Fees: %s' % student,
+        'links': student.pay_links.filter(used_at__isnull=True, expires_at__gt=timezone.now())[:3],
     }
     context.update(extra)
     return context
@@ -363,7 +365,8 @@ def _receipt_for(request, pk):
 def receipt(request, pk):
     receipt = _receipt_for(request, pk)
     lines = {}
-    for entry in receipt.entries.filter(reverses__isnull=True, kind__in=('payment',)).select_related('instalment', 'head'):
+    for entry in (receipt.entries.filter(reverses__isnull=True, kind='payment').exclude(note__startswith='Refund')
+                  .select_related('instalment', 'head')):
         key = (entry.instalment.name, entry.head.name if entry.head else 'Late fine')
         lines[key] = lines.get(key, 0) - entry.amount
     settings = FeeSettings.current()
@@ -371,6 +374,7 @@ def receipt(request, pk):
         'receipt': receipt, 'lines': [(k[0], k[1], v) for k, v in lines.items()], 'college': connection.tenant.name,
         'address': settings.college_address, 'waived': services.waivers_for_receipt(receipt),
         'balance_after': sum(d.total_due for d in services.dues_for(receipt.student)),
+        'refunds': receipt.refunds.all(), 'refund_form': RefundForm(prefix='refund'),
         'page_title': 'Receipt %s' % receipt.display_number})
 
 
@@ -472,7 +476,9 @@ def day_report(request):
 @require_GET
 def my_fees(request):
     student = get_object_or_404(Student.objects.select_related('admin', 'section__batch'), admin=request.user)
-    return render(request, 'fees/mine.html', _account_context(student, page_title='My fees'))
+    from . import razorpay
+    return render(request, 'fees/mine.html', _account_context(student, page_title='My fees', online=razorpay.configured(),
+                                                              online_form=AmountForm(initial={'amount': None})))
 
 
 # --- settings and Accounts users (college admin) ---------------------------------------------------------------------------

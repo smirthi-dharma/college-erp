@@ -1,0 +1,22 @@
+{% extends 'main_app/base.html' %}
+{% load fees_tags %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  {% include 'fees/_nav.html' %}
+  <form method="get" class="form-inline mb-2"><label class="mr-2">From</label><input type="date" name="from" value="{{ start.isoformat }}" class="form-control mr-2">
+    <label class="mr-2">to</label><input type="date" name="to" value="{{ end.isoformat }}" class="form-control mr-2"><button class="btn btn-primary">Compare</button></form>
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+  {% if result %}<div class="card"><div class="card-body">
+    <p id="matched">{{ result.matched|length }} payment{{ result.matched|length|pluralize }} match.</p>
+    {% if result.amount_differs %}<h6 class="text-danger">Amount differs</h6><ul>{% for r, p in result.amount_differs %}<li>{{ r.display_number }}: ours Rs {{ r.amount|rupees }}, Razorpay Rs {{ p.amount|rupees }}</li>{% endfor %}</ul>{% endif %}
+    {% if result.only_razorpay %}<h6 class="text-danger">At Razorpay but no receipt here</h6><ul id="only-razorpay">{% for p in result.only_razorpay %}<li>{{ p.id }}: Rs {{ p.amount|rupees }} (order {{ p.order_id|default:"-" }})</li>{% endfor %}</ul>{% endif %}
+    {% if result.only_ours %}<h6 class="text-danger">Receipt here but not captured at Razorpay</h6><ul>{% for r in result.only_ours %}<li>{{ r.display_number }} ({{ r.reference }}): Rs {{ r.amount|rupees }}</li>{% endfor %}</ul>{% endif %}
+    {% if not result.amount_differs and not result.only_razorpay and not result.only_ours %}<div class="alert alert-success mb-0">Everything matches.</div>{% endif %}
+  </div></div>{% endif %}
+  {% if problems %}<div class="card"><div class="card-header"><h5 class="mb-0">Payments not credited (amount mismatch)</h5></div><div class="card-body"><ul>
+    {% for o in problems %}<li>{{ o.student }}: order {{ o.order_id }}, payment {{ o.payment_id }}. {{ o.note }}</li>{% endfor %}</ul></div></div>{% endif %}
+  {% if excess %}<div class="card"><div class="card-header"><h5 class="mb-0">Paid more than was due (refund the excess in Razorpay)</h5></div><div class="card-body"><ul>
+    {% for r in excess %}<li><a href="{% url 'fees_receipt' r.pk %}">{{ r.display_number }}</a> {{ r.student }}: excess Rs {{ r.excess|rupees }}</li>{% endfor %}</ul></div></div>{% endif %}
+</div></section>
+{% endblock content %}

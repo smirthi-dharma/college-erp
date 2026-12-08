@@ -35,7 +35,8 @@ class HeaderTests(WorldTestCase):
         self.assertEqual(policy['object-src'], ["'none'"])
         self.assertEqual(policy['frame-ancestors'], ["'none'"])
         self.assertEqual(policy['base-uri'], ["'self'"])
-        self.assertEqual(policy['form-action'], ["'self'"])
+        # Razorpay Checkout (fees) sends the browser back to us through Razorpay's API: the one foreign form target allowed.
+        self.assertEqual(policy['form-action'], ["'self'", 'https://api.razorpay.com'])
         self.assertEqual(policy['connect-src'], ["'self'"])
         for directive, values in policy.items():
             self.assertNotIn("'unsafe-eval'", values, directive)

@@ -1,0 +1,9 @@
+{% extends 'fees/public_base.html' %}
+{% load fees_tags %}
+{% block title %}Payment{% endblock %}
+{% block content %}
+  {% if receipt %}<div class="alert good">Payment received. Thank you.</div>
+    <p>Receipt <strong id="receipt-number">{{ receipt.display_number }}</strong> for Rs {{ receipt.amount|rupees }}.</p>
+    <p class="note">The student can see and print the receipt after signing in.</p>
+  {% else %}<div class="alert {% if ok %}warn{% else %}bad{% endif %}">{{ message }}</div>{% endif %}
+{% endblock %}

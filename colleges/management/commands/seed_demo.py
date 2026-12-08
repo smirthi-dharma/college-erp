@@ -155,4 +155,38 @@ class Command(BaseCommand):
                 attendance.submit(admin_user, offering, day, period, absent, key='seed-%s-%s' % (offering.pk, day))
                 marked += 1
         counts['classes marked'] = marked
+        self.seed_fees(user, schema, batch, students, admin_user, today, counts)
         return counts
+
+    def seed_fees(self, user, schema, batch, students, admin_user, today, counts):
+        """Fees: an Accounts login, a structure for the demo batch (one instalment overdue, one coming), charges, one approved
+        concession and a few counter receipts. Only adds what is missing; never pays twice for the same demo student."""
+        from fees import services as fees
+        from fees.models import Concession, FeeHead, FeeStructure, Instalment, InstalmentAmount, Receipt
+
+        accounts = user('accounts@%s.in' % schema, '6', 'Demo', 'Accounts')
+        tuition, created = FeeHead.objects.get_or_create(name='Tuition', defaults={'order': 1})
+        exam, _ = FeeHead.objects.get_or_create(name='Exam', defaults={'order': 2})
+        FeeHead.objects.get_or_create(name='Bus', defaults={'order': 3, 'optional': True})
+        structure, created = FeeStructure.objects.get_or_create(batch=batch, defaults={
+            'name': 'B.Tech CSE %s' % batch.start_year, 'fine_kind': FeeStructure.FINE_PER_DAY, 'fine_amount': 50 * 100,
+            'fine_cap': 1000 * 100})
+        counts['fee structures'] = int(created)
+        for number, due in ((1, today - datetime.timedelta(days=20)), (2, today + datetime.timedelta(days=60))):
+            instalment, _ = Instalment.objects.get_or_create(structure=structure, number=number,
+                                                             defaults={'name': 'Instalment %d' % number, 'due_date': due})
+            for head, rupees in ((tuition, 40000), (exam, 2000)):
+                InstalmentAmount.objects.get_or_create(instalment=instalment, head=head, defaults={'amount': rupees * 100})
+        counts['fee charges'] = fees.apply_structure(structure, accounts)
+        if students and not Concession.objects.filter(student=students[0]).exists():
+            fees.request_concession(students[0], admin_user, approve=True, kind=Concession.PERCENT, percent=25, head=tuition,
+                                    reason='merit', note='Demo data')
+        paid = 0
+        for student, rupees, mode in ((students[0], 31500, Receipt.CASH), (students[1], 42000, Receipt.UPI), (students[2], 10000, Receipt.CASH)) \
+                if len(students) >= 3 else ():
+            if Receipt.objects.filter(student=student).exists():
+                continue
+            fees.record_payment(student, rupees * 100, mode, today - datetime.timedelta(days=25), accounts,
+                                'DEMO-UPI-%s' % student.pk if mode == Receipt.UPI else '')
+            paid += 1
+        counts['fee receipts'] = paid
