@@ -11,6 +11,13 @@ class DataRightsRequest(models.Model):
         (ERASURE, 'Request erasure'),
         (GRIEVANCE, 'Raise a privacy grievance'),
     ]
+    CORRECTION_APPLIED, CORRECTION_ALREADY_CORRECT, CORRECTION_NOT_APPLIED = (
+        'applied', 'already_correct', 'not_applied')
+    CORRECTION_OUTCOMES = [
+        (CORRECTION_APPLIED, 'Correction applied'),
+        (CORRECTION_ALREADY_CORRECT, 'Existing record is correct'),
+        (CORRECTION_NOT_APPLIED, 'Correction not applied'),
+    ]
 
     RECEIVED, IDENTITY_CHECK, IN_REVIEW, AWAITING_INFO, FULFILLED, DECLINED = (
         'received', 'identity_check', 'in_review', 'awaiting_info', 'fulfilled', 'declined')
@@ -56,6 +63,8 @@ class DataRightsRequest(models.Model):
     identity_status = models.CharField(max_length=12, choices=IDENTITY_STATUSES, default=PENDING)
     status = models.CharField(max_length=20, choices=STATUSES, default=RECEIVED, db_index=True)
     request_details = models.TextField(blank=True, default='')
+    correction_outcome = models.CharField(
+        max_length=20, choices=CORRECTION_OUTCOMES, blank=True, default='')
     response_summary = models.TextField(blank=True, default='')
     internal_notes = models.TextField(blank=True, default='')
     submitted_at = models.DateTimeField(default=timezone.now, db_index=True)

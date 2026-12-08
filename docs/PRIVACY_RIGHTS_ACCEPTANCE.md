@@ -14,12 +14,13 @@ Status: implemented in phases. The request register records access, correction, 
 - A verified student access request can be downloaded as JSON by that student or a college admin. The file is generated in memory, is not stored by the application, and each generation records an immutable metadata-only export log with a SHA-256 digest.
 - The current export includes the student's account/profile fields, academic placement, enrolment history, attendance, internal marks, and guardian relationship labels. It excludes guardian contact details/consent evidence, uploaded file contents, message-delivery content, audit-log entries, and other students' records.
 - Export identity is checked by a college admin in the case workflow. Only the college admin and the student linked to the case can download it; teacher and Management roles are refused.
+- Correction requests retain the requested change in the case details. After identity verification, a college admin records whether it was applied, the existing record was already correct, or it was not applied; a completed or declined case still needs a response visible to the requester. This records the decision and does not edit student, academic, attendance, fee, or guardian data.
 
 ## Follow-up work
 
 - Extend the export after the fee and OBE modules merge; review the included categories against the college's notices and retention schedule.
 - Add a safe export path for guardian-only requests after guardians have an authenticated portal and identity-verification process.
-- Add a correction workflow that records the requested change and the outcome.
+- Define and review any later, field-specific correction execution workflow with the relevant data owners, including evidence and rollback requirements.
 - Add a controlled erasure/anonymisation process that checks educational, financial, and other retention requirements before changing records. No automatic deletion should be added until those retention rules are agreed with the college.
 - Add a configurable college privacy contact and public notice, plus a parent/guardian submission path with identity verification.
 - Integrate exports and retention checks for fee and OBE records after their currently open PRs merge.
@@ -44,3 +45,4 @@ The Digital Personal Data Protection Act, 2023 and the Digital Personal Data Pro
 8. No request action directly deletes or changes academic, attendance, fee, or guardian records.
 9. An unverified, declined, guardian-only, or unrelated student's case cannot generate an export.
 10. A verified student access export contains only the linked student's bounded data scope, sets no-store headers, and writes an immutable metadata-only generation record without storing the JSON file.
+11. A correction request cannot be closed without verified identity, a public response, and an outcome that matches its completed or declined status; saving the outcome does not change the underlying student records.
