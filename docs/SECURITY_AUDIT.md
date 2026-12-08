@@ -90,12 +90,14 @@ Open: finer "HoD of one department only" rule; the Django admin lockdown and 2FA
 College admin only (`role_required(COLLEGE_ADMIN, strict=True)`: staff, students and the Head-of-department role get HTTP 403, tested on every page).
 Upload -> full validation without saving -> preview -> confirm, one transaction. Files: `.xlsx` only, 5 MB, 2,000 rows, macros and
 zip bombs refused, read with `data_only` (formulas are never evaluated), every cell becomes plain text, spreadsheets we hand out
-neutralise formula-like text. The file is never stored (only its SHA-256). Imported accounts have no password. The import
-cannot set WhatsApp consent, and `main_app.whatsapp.send_whatsapp` is the only way to message a guardian (refuses unless
+neutralise formula-like text. The file is never stored (only its SHA-256). Imported accounts have no password; the college
+admin can send a one-time setup link from Manage Students/Staff after confirming the email address with the account holder.
+The link uses the tenant's host, expires after 24 hours and is invalid after the password is set. The import cannot set
+WhatsApp consent, and `main_app.whatsapp.send_whatsapp` is the only way to message a guardian (refuses unless
 consent is exactly `yes`; a test fails if anything else calls the transport). Every created or updated row and the batch are
 audited (phone, date of birth, guardian name, roll number and employee ID are masked in the log). Rollback (college admin) removes
 exactly what an import created, only while nothing refers to it; imports that updated rows cannot be rolled back.
-Open: large files need background processing; set-password e-mails; fees must register a rollback blocker.
+Open: large files need background processing; fees must register a rollback blocker.
 
 ## Attendance (2026-11-09)
 

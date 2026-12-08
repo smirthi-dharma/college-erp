@@ -4,7 +4,7 @@
 <section class="content"><div class="container-fluid">
   <div class="card"><div class="card-header"><h3 class="card-title">Import from Excel</h3></div>
     <div class="card-body">
-      <p>Students first, then parents (they are matched by roll number), then staff. Each import is checked first and nothing is saved until you confirm. Imported people get no password.</p>
+      <p>Students first, then parents (they are matched by roll number), then staff. Each import is checked first and nothing is saved until you confirm. Imported students and staff get no password; an administrator can send a one-time setup link after verifying the email address.</p>
       <ul>
         {% for key, label in kinds %}
         <li><a href="{% url 'import_upload' key %}">Import {{ label|lower }}</a> &middot; <a href="{% url 'import_template' key %}">download template</a></li>

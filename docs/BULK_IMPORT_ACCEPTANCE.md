@@ -1,6 +1,6 @@
 # Bulk Excel import (pilot item 2): design and acceptance checks
 
-Status: BUILT (branch `feat/bulk-import`). Approved 2026-11-09 with no first password, free-text roll numbers and changes C1-C7; Option A for the role (rename to College admin in PR #5, new Head-of-department role "4" with no pages). Measured: 2,000 students validate in 0.2 s and save in about 10 s locally. Not built (out of scope as listed): background processing for >2,000 rows (follow-up), set-password e-mails, parent logins, consent recording, fees blocker for rollback (the registry `ROLLBACK_BLOCKERS` is in place; fee models must register).
+Status: BUILT (branch `feat/bulk-import`). Approved 2026-11-09 with no first password, free-text roll numbers and changes C1-C7; Option A for the role (rename to College admin in PR #5, new Head-of-department role "4" with no pages). Measured: 2,000 students validate in 0.2 s and save in about 10 s locally. Remaining follow-ups: background processing for >2,000 rows, parent logins, consent recording, and fees registering a rollback blocker (the `ROLLBACK_BLOCKERS` registry is ready).
 
 ## What exists today
 Students and staff are added one at a time. There is no roll number, no phone number, no employee ID and no parent
@@ -85,9 +85,19 @@ Regression
 20. All 139 existing tests, ruff, bandit, pip-audit, `check --deploy` and the secret scan still pass; new tests are
     mutation-checked (break the transaction, the HoD check, the duplicate check, the formula guard, and watch them fail).
 
-Out of scope here: parent login accounts and the parent app, sending the welcome/reset e-mails (e-mail is not
-configured yet), photos, fees data, CSV, importing marks or attendance, consent records (DPDP consent comes with
+Out of scope here: parent login accounts and the parent app, photos, fees data, CSV, importing marks or attendance, consent records (DPDP consent comes with
 the WhatsApp feature, but parent phones are stored only for those who are imported).
+
+## Imported account setup links (2026-12-08)
+
+- Imported student and staff accounts still receive no password during import. A college admin can send a setup link from
+  Manage Students or Manage Staff for an active account that has no usable password.
+- Before sending, the admin must confirm that they verified the email address with the account holder. Links are never
+  sent automatically as part of importing a spreadsheet.
+- The message contains no student details. The link uses the current college's host, expires after 24 hours, and becomes
+  invalid as soon as a password is set. Resending is safe; it cannot reveal or set the account password.
+- Delivery uses the configured SMTP account (`EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and optional `DEFAULT_FROM_EMAIL`).
+- Rolling back an import is refused after an imported account sets its password, even before that person has logged in.
 
 ## Changes approved 2026-11-09 (these replace or add to the checks above)
 
