@@ -28,7 +28,7 @@ class FakeRazorpay:
 
     def __call__(self, method, path, creds, json=None, params=None):
         self.calls.append((method, path, creds.key_id))
-        if creds.key_secret == 'wrong':
+        if creds.key_secret == 'wrong':  # pragma: allowlist secret
             return 401, {'error': {'description': 'Authentication failed'}}
         if method == 'POST' and path == '/orders':
             self.orders += 1
