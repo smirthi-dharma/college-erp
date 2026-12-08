@@ -29,13 +29,13 @@
 <section class="content"><div class="container-fluid">
   <form method="get" class="pd-bar no-print" aria-label="Term">
     <label for="term" class="mb-0"><strong>Term</strong></label>
-    <select name="term" id="term" class="form-control" style="width:auto" onchange="this.form.submit()">
+    <select name="term" id="term" class="form-control" style="width:auto">
       {% for t in terms %}<option value="{{ t.pk }}" {% if term and t.pk == term.pk %}selected{% endif %}>{{ t.name }}</option>{% empty %}<option>No term yet</option>{% endfor %}
     </select>
     <noscript><button class="btn btn-secondary">Show</button></noscript>
     <span class="pd-muted">as of {{ as_of|date:"d M Y, H:i" }}</span>
     <span style="flex:1"></span>
-    <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print</button>
+    <button type="button" class="btn btn-outline-secondary" id="print-dashboard">Print</button>
     {% if term %}<a class="btn btn-primary" href="{% url 'principal_export' %}?term={{ term.pk }}">Export to Excel</a>{% endif %}
   </form>
   <p class="pd-muted d-none d-print-block">{{ term|default:"No term yet" }} &middot; as of {{ as_of|date:"d M Y, H:i" }}</p>
@@ -106,4 +106,12 @@
     </div>
   </div>
 </div></section>
+<script nonce="{{ request.csp_nonce }}">
+  document.getElementById('term').addEventListener('change', function () {
+    this.form.submit();
+  });
+  document.getElementById('print-dashboard').addEventListener('click', function () {
+    window.print();
+  });
+</script>
 {% endblock content %}

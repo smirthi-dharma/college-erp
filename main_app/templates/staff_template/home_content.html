@@ -136,7 +136,7 @@
 {% endblock content %}
 
 {% block custom_js %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
     document.addEventListener('DOMContentLoaded', function() {
         // Initialize chart instances and creators arrays
         window.chartInstances = window.chartInstances || [];

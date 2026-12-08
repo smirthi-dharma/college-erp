@@ -44,7 +44,7 @@
 
 
 {% block custom_js %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
     $(document).ready(function () {
         $("#id_offering").change(function () {
             fetchStudents();

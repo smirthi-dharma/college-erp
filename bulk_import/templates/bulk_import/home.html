@@ -21,7 +21,7 @@
             <td>{{ b.created }}</td><td>{{ b.updated }}</td><td>{{ b.unchanged }}</td><td>{{ b.imported_by|default:"-" }}</td><td>{{ b.get_status_display }}</td>
             <td>{% if b.status == 'applied' %}
               {% if b.blockers %}<small class="text-muted">Cannot roll back: {{ b.blockers|join:"; " }}.</small>
-              {% else %}<form method="post" action="{% url 'import_rollback' b.pk %}" onsubmit="return confirm('Remove everything this import created?')">{% csrf_token %}<button class="btn btn-warning btn-sm">Roll back</button></form>{% endif %}
+              {% else %}<form method="post" action="{% url 'import_rollback' b.pk %}" data-confirm="Remove everything this import created?">{% csrf_token %}<button class="btn btn-warning btn-sm">Roll back</button></form>{% endif %}
             {% endif %}</td></tr>
         {% empty %}<tr><td colspan="9">No imports yet.</td></tr>
         {% endfor %}

@@ -29,6 +29,35 @@ class HeaderTests(WorldTestCase):
             self.assertNotIn('Content-Security-Policy-Report-Only', response, name)
             self.assertIn('camera=()', response['Permissions-Policy'], name)
 
+    def test_inline_scripts_need_a_unique_response_nonce(self):
+        response = Client(HTTP_HOST=HOST_A).get('/')
+        policy = policy_of(response)
+        self.assertNotIn("'unsafe-inline'", policy['script-src'])
+        nonce_source = next(source for source in policy['script-src'] if source.startswith("'nonce-"))
+        nonce = nonce_source[len("'nonce-"):-1]
+        tags = re.findall(r'<script\b([^>]*)>', response.content.decode(), re.IGNORECASE)
+        self.assertTrue(tags)
+        for attributes in tags:
+            self.assertIn('nonce="%s"' % nonce, attributes)
+
+        next_policy = policy_of(Client(HTTP_HOST=HOST_A).get('/'))
+        next_nonce = next(source for source in next_policy['script-src'] if source.startswith("'nonce-"))
+        self.assertNotEqual(nonce_source, next_nonce)
+
+    def test_every_template_script_has_a_nonce_and_no_inline_event_handlers_remain(self):
+        folders = [p for p in ROOT.iterdir() if (p / 'templates').is_dir()]
+        for folder in folders:
+            for path in (folder / 'templates').rglob('*.html'):
+                content = path.read_text(errors='ignore')
+                for attributes in re.findall(r'<script\b([^>]*)>', content, re.IGNORECASE):
+                    self.assertIn('nonce="{{ request.csp_nonce }}"', attributes, path)
+                self.assertIsNone(re.search(r'<[^>]+\bon[a-z]+\s*=', content, re.IGNORECASE), path)
+
+    def test_inline_styles_remain_explicitly_limited_to_style_src(self):
+        policy = policy_of(Client(HTTP_HOST=HOST_A).get('/'))
+        self.assertIn("'unsafe-inline'", policy['style-src'])
+        self.assertNotIn("'unsafe-inline'", policy['script-src'])
+
     def test_the_policy_blocks_plugins_framing_base_tags_and_foreign_forms(self):
         policy = policy_of(Client(HTTP_HOST=HOST_A).get('/'))
         self.assertEqual(policy['default-src'], ["'self'"])

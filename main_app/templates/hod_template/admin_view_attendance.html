@@ -91,7 +91,7 @@
 
 
 {% block custom_js %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
     $(document).ready(function () {
         $("#fetch_attendance").click(function(){
             var offering = $("#offering").val()
