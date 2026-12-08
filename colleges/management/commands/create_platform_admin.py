@@ -3,8 +3,8 @@
     python manage.py create_platform_admin <schema> <email> [--reset-2fa]
 
 The e-mail must be listed in PLATFORM_ADMIN_EMAILS. The password is asked interactively (never
-passed on the command line). The authenticator secret is shown once as an otpauth:// link; scan it
-with an authenticator app (paste it into a QR generator you trust, or use the app's manual entry).
+passed on the command line). The authenticator secret and ten one-time recovery codes are shown
+once; keep the recovery codes somewhere safe and offline.
 """
 import getpass
 
@@ -12,12 +12,16 @@ from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from django_tenants.utils import get_tenant_model, tenant_context
 
+RECOVERY_CODE_COUNT = 10
+
 
 class Command(BaseCommand):
-    help = 'Create a platform admin (superuser + TOTP device) in a college schema.'
+    help = 'Create a platform admin (superuser + TOTP device + recovery codes) in a college schema.'
 
     def add_arguments(self, parser):
         parser.add_argument('schema')
@@ -33,7 +37,7 @@ class Command(BaseCommand):
             college = get_tenant_model().objects.get(schema_name=schema)
         except get_tenant_model().DoesNotExist as exc:
             raise CommandError(f'No college with schema {schema!r}.') from exc
-        with tenant_context(college):
+        with tenant_context(college), transaction.atomic():
             user = CustomUser.objects.filter(email=email).first()
             if user is None:
                 password = getpass.getpass('Password: ')
@@ -49,10 +53,26 @@ class Command(BaseCommand):
                 user.save()
             if reset_2fa:
                 TOTPDevice.objects.filter(user=user).delete()
+                StaticDevice.objects.filter(user=user).delete()
             device = TOTPDevice.objects.filter(user=user).first()
-            if device is not None:
-                self.stdout.write('This account already has an authenticator device (use --reset-2fa to replace it).')
+            recovery_device = StaticDevice.objects.filter(user=user, name='recovery').first()
+            if recovery_device is not None and not recovery_device.token_set.exists():
+                recovery_device.delete()
+                recovery_device = None
+            if device is not None and recovery_device is not None:
+                self.stdout.write(
+                    'This account already has an authenticator device and recovery codes '
+                    '(use --reset-2fa to replace them).'
+                )
                 return
-            device = TOTPDevice.objects.create(user=user, name='platform', confirmed=True)
-            self.stdout.write('Add this to your authenticator app (shown once):')
-            self.stdout.write(device.config_url)
+            if device is None:
+                device = TOTPDevice.objects.create(user=user, name='platform', confirmed=True)
+                self.stdout.write('Add this to your authenticator app (shown once):')
+                self.stdout.write(device.config_url)
+            if recovery_device is None:
+                recovery_device = StaticDevice.objects.create(user=user, name='recovery')
+                codes = [StaticToken.random_token() for _ in range(RECOVERY_CODE_COUNT)]
+                for code in codes:
+                    StaticToken.objects.create(device=recovery_device, token=code)
+                self.stdout.write('One-time recovery codes (each can be used once; shown only now):')
+                self.stdout.write('\n'.join(codes))

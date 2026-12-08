@@ -5,6 +5,7 @@ from unittest import mock
 from django.core.management import CommandError, call_command
 from django.test import Client, override_settings
 from django_otp.oath import totp
+from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from django_tenants.utils import tenant_context
 
@@ -30,12 +31,12 @@ class AdminTestBase(WorldTestCase):
             self.ops.save()
             self.device = TOTPDevice.objects.create(user=self.ops, name='platform', confirmed=True)
 
-    def login(self, email=OPS, password=PASSWORD, code=None, host=HOST_A):
+    def login(self, email=OPS, password=PASSWORD, code=None, host=HOST_A, device=None):
         """Walk the admin login form like a person would. Returns the client."""
         client = Client(HTTP_HOST=host)
         client.get(ADMIN + 'login/')
         data = {'username': email, 'password': password, 'next': ADMIN,
-                'otp_device': self.device.persistent_id, 'otp_token': code or ''}
+                'otp_device': (device or self.device).persistent_id, 'otp_token': code or ''}
         client.post(ADMIN + 'login/', data)
         return client
 
@@ -62,6 +63,19 @@ class TwoFactorLoginTests(AdminTestBase):
         code = token(self.device)
         self.assertTrue(self.reaches_admin(self.login(code=code)))
         self.assertFalse(self.reaches_admin(self.login(code=code)))
+
+    def test_a_recovery_code_is_single_use(self):
+        with tenant_context(self.college_a):
+            recovery_device = StaticDevice.objects.create(user=self.ops, name='recovery')
+            recovery_code = StaticToken.random_token()
+            StaticToken.objects.create(device=recovery_device, token=recovery_code)
+
+        client = self.login(code=recovery_code, device=recovery_device)
+
+        self.assertTrue(self.reaches_admin(client))
+        with tenant_context(self.college_a):
+            self.assertFalse(recovery_device.token_set.filter(token=recovery_code).exists())
+        self.assertFalse(self.reaches_admin(self.login(code=recovery_code, device=recovery_device)))
 
     def test_failed_codes_are_throttled(self):
         for _ in range(3):
@@ -180,25 +194,50 @@ class CreatePlatformAdminCommandTests(TwoCollegeTestCase):
             call_command('create_platform_admin', 'college_a', email, *extra, stdout=out)
         return out.getvalue()
 
-    def test_creates_a_superuser_and_a_device_and_prints_the_setup_link_once(self):
+    def test_creates_a_superuser_and_prints_setup_material_once(self):
         output = self.run_command(OPS)
         self.assertIn('otpauth://totp/', output)
+        self.assertIn('One-time recovery codes', output)
         from main_app.models import CustomUser
         with tenant_context(self.college_a):
             user = CustomUser.objects.get(email=OPS)
             self.assertTrue(user.is_staff and user.is_superuser)
             self.assertEqual(TOTPDevice.objects.filter(user=user, confirmed=True).count(), 1)
-        self.assertNotIn('otpauth://', self.run_command(OPS))  # no second secret
+            recovery = StaticDevice.objects.get(user=user, name='recovery')
+            codes = list(recovery.token_set.values_list('token', flat=True))
+            self.assertEqual(len(codes), 10)
+        second_run = self.run_command(OPS)
+        self.assertNotIn('otpauth://', second_run)  # no second secret
+        self.assertTrue(all(code not in second_run for code in codes))  # codes are only printed once
         with tenant_context(self.college_a):
             self.assertEqual(TOTPDevice.objects.filter(user__email=OPS).count(), 1)
+            self.assertEqual(StaticToken.objects.filter(device__user__email=OPS).count(), 10)
 
     def test_reset_replaces_the_device(self):
         self.run_command(OPS)
         with tenant_context(self.college_a):
             old = TOTPDevice.objects.get(user__email=OPS).key
+            old_codes = set(StaticToken.objects.filter(device__user__email=OPS).values_list('token', flat=True))
         self.assertIn('otpauth://', self.run_command(OPS, '--reset-2fa'))
         with tenant_context(self.college_a):
             self.assertNotEqual(TOTPDevice.objects.get(user__email=OPS).key, old)
+            new_codes = set(StaticToken.objects.filter(device__user__email=OPS).values_list('token', flat=True))
+            self.assertEqual(len(new_codes), 10)
+            self.assertFalse(old_codes & new_codes)
+
+    def test_rerun_reissues_codes_after_the_last_recovery_code_is_used(self):
+        self.run_command(OPS)
+        with tenant_context(self.college_a):
+            old_key = TOTPDevice.objects.get(user__email=OPS).key
+            StaticToken.objects.filter(device__user__email=OPS).delete()
+
+        output = self.run_command(OPS)
+
+        self.assertIn('One-time recovery codes', output)
+        self.assertNotIn('otpauth://', output)
+        with tenant_context(self.college_a):
+            self.assertEqual(TOTPDevice.objects.get(user__email=OPS).key, old_key)
+            self.assertEqual(StaticToken.objects.filter(device__user__email=OPS).count(), 10)
 
     def test_refuses_emails_that_are_not_on_the_platform_list(self):
         with self.assertRaises(CommandError):

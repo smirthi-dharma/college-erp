@@ -55,5 +55,7 @@ python manage.py migrate_schemas
 python manage.py create_platform_admin demo you@yourcompany.in
 ```
 
-Add the printed `otpauth://` link to an authenticator app, then sign in at `http://demo.localhost:8000/platform-admin/`
-with your password and the 6-digit code.
+Add the printed `otpauth://` link to an authenticator app and save the ten recovery codes somewhere safe and offline.
+Each recovery code works once. Existing platform admins can rerun this command after migration to get recovery codes
+without changing their authenticator; use `--reset-2fa` to replace both. Then sign in at
+`http://demo.localhost:8000/platform-admin/` with your password and either the 6-digit code or a recovery code.

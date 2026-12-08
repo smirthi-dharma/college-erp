@@ -67,7 +67,7 @@ Enrolment rules
 
 Django admin
 19. The admin site is reachable only by our own staff (superusers whose e-mail is in `PLATFORM_ADMIN_EMAILS`, one account per college schema), never by college users: a HoD, staff or student (even one flagged superuser) is refused on every `/platform-admin/` URL.
-20. Admin login requires two-factor (TOTP via django-otp): password alone cannot open any admin page; a wrong or reused code is refused; failed codes are throttled (django-otp) and a used code cannot be replayed.
+20. Admin login requires two-factor (TOTP via django-otp): password alone cannot open any admin page; a wrong or reused code is refused; failed codes are throttled (django-otp). Each platform admin also gets ten one-time recovery codes; a used recovery code is consumed and cannot be replayed, and `--reset-2fa` replaces both the authenticator device and all recovery codes.
 21. An edit made through the admin writes an audit row with the admin user as actor (test: change a Programme name in the admin, assert the audit row and its actor).
 
 ## Remaining questions

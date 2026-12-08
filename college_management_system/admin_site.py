@@ -4,7 +4,7 @@ Reaching any admin page needs ALL of:
   1. an active staff account that is a superuser (the usual admin rule),
   2. an e-mail listed in PLATFORM_ADMIN_EMAILS (environment), so a college user can never qualify
      even if someone flags their account as staff/superuser,
-  3. a one-time code from the person's authenticator app, entered at this login (django-otp TOTP).
+  3. a one-time TOTP code or an unused recovery code (django-otp).
 College users (HoD, staff, students) therefore never get in. Changes made here are saved through the
 ORM, so the audit log records them with the admin as the actor.
 """
