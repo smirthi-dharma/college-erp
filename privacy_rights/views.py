@@ -1,5 +1,4 @@
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -61,11 +60,11 @@ def request_new(request):
 @role_required(COLLEGE_ADMIN, STUDENT, strict=True)
 @require_GET
 def request_detail(request, pk):
-    case = get_object_or_404(
-        DataRightsRequest.objects.select_related('student__admin', 'guardian', 'created_by'), pk=pk)
     is_admin = request.user.user_type == COLLEGE_ADMIN
-    if not is_admin and case.student_id != _student_for(request.user).pk:
-        raise PermissionDenied
+    cases = DataRightsRequest.objects.select_related('student__admin', 'guardian', 'created_by')
+    if not is_admin:
+        cases = cases.filter(student=_student_for(request.user))
+    case = get_object_or_404(cases, pk=pk)
     return render(request, 'privacy_rights/request_detail.html', {
         'case': case,
         'is_college_admin': is_admin,
