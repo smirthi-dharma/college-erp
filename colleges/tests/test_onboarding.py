@@ -167,3 +167,34 @@ class SetupChecklistTests(OnboardingBase):
         self.assertNotContains(self.as_user(self.admin).get('/admin/home/'), 'id="setup-banner"')
         for user in (self.staff1, self.stud1):
             self.assertEqual(self.as_user(user).get('/setup/').status_code, 403)
+
+
+class PlanTests(OnboardingBase):
+    """docs/INVITATIONS_ACCEPTANCE.md, check 8: plan and student cap set by the platform admin, audited in the college's log."""
+
+    def test_plan_and_cap_on_onboarding_and_later_with_an_audit_entry(self):
+        ops = self.ops_client()
+        self.assertEqual(self.onboard(ops, plan='annual', student_cap='1500').status_code, 200)
+        college = self.new_college()
+        self.assertEqual((college.plan, college.student_cap), ('annual', 1500))
+        r = ops.post(ADMIN + 'colleges/%d/plan/' % self.college_b.pk, {'plan': 'annual', 'student_cap': '300'})
+        self.assertEqual(r.status_code, 302)
+        connection.set_schema_to_public()
+        b = College.objects.get(pk=self.college_b.pk)
+        self.assertEqual((b.plan, b.student_cap), ('annual', 300))
+        with tenant_context(b):
+            entry = AuditLog.objects.get(model_label='colleges.College', object_repr='Plan and student cap changed')
+        self.assertEqual((entry.actor_email, entry.changes), (OPS, {'plan': ['pilot', 'annual'], 'student_cap': [None, 300]}))
+        ops.post(ADMIN + 'colleges/%d/plan/' % self.college_b.pk, {'plan': 'annual', 'student_cap': ''})  # empty: no cap
+        connection.set_schema_to_public()
+        self.assertIsNone(College.objects.get(pk=self.college_b.pk).student_cap)
+        ops.post(ADMIN + 'colleges/%d/plan/' % self.college_b.pk, {'plan': 'gold', 'student_cap': '-3'})  # refused
+        connection.set_schema_to_public()
+        self.assertEqual(College.objects.get(pk=self.college_b.pk).plan, 'annual')
+        self.assertContains(ops.get(ADMIN + 'colleges/'), 'active student')
+        self.assertEqual(ops.get(ADMIN + 'colleges/%d/plan/' % self.college_b.pk).status_code, 405)
+        # a college user never reaches it
+        admin_b = self.make_user(self.college_b, 'cap@b.in', '1', 'Cap', 'Admin')
+        self.client_for(self.college_b, admin_b).post(ADMIN + 'colleges/%d/plan/' % self.college_b.pk, {'plan': 'pilot', 'student_cap': '99999'})
+        connection.set_schema_to_public()
+        self.assertEqual(College.objects.get(pk=self.college_b.pk).plan, 'annual')

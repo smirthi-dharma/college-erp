@@ -47,7 +47,7 @@ reports for its IQAC, and we can support it without touching the database by han
    documented defaults (all configurable) and adjust later.
 3. **Staging live + field proof.** Hostinger/Coolify staging up, real-phone attendance timing, Meta test number run,
    one principal walk-through.
-4. **College onboarding without a shell.** BUILT 2026-12-01 (`docs/ONBOARDING_ACCEPTANCE.md`) except the plan, the student cap and set-password e-mails for imported users. Platform admin page: create college, subdomain, first admin, plan,
+4. **College onboarding without a shell.** BUILT 2026-12-01 (`docs/ONBOARDING_ACCEPTANCE.md`); plan, student cap and login invitations for imported users BUILT 2026-12-08 (`docs/INVITATIONS_ACCEPTANCE.md`). Platform admin page: create college, subdomain, first admin, plan,
    student cap, suspend; set-password e-mails for imported users.
 5. **DPDP basics.** BUILT 2026-12-08 (`docs/DPDP_ACCEPTANCE.md`): public privacy notice, requests with answer dates, Excel copy of a student's data, erasure by anonymisation. Privacy notice, data export for a student/guardian, deletion/anonymisation request flow, data
    processing agreement template.

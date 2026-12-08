@@ -139,6 +139,14 @@ class StudentImporter(PersonImporter):
     def existing_by_id(self):
         return {s.roll_number.lower(): s for s in Student.objects.exclude(roll_number=None).select_related('admin')}
 
+    def validate(self, headers, rows):
+        from colleges import caps
+        plan = super().validate(headers, rows)
+        refusal = caps.refusal(plan.count('create'))
+        if refusal and plan.count('create'):
+            plan.problems.append((1, 'roll_number', refusal))
+        return plan
+
     def profile_fields(self, plan, row, v):
         if not hasattr(self, '_sections'):
             self._sections = {(s.batch.programme.code.lower(), s.batch.start_year, s.name.lower()): s.pk

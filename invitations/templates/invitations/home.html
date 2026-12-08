@@ -1,0 +1,29 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+<div class="card"><div class="card-body">
+  <p>People added by Excel import have no password. Send them an e-mail with a link to choose one (it works once, for 3 days).
+     Nobody is invited twice within {{ gap_hours }} hours or more than {{ max_per_person }} times. "Forgot your password?" on the login page also works for them.</p>
+  <table class="table table-sm table-bordered" id="groups" style="max-width:40rem"><thead class="thead-light"><tr><th>Group</th><th>Active</th><th>Password set</th><th>Waiting</th></tr></thead><tbody>
+  {% for key, label, total, done, waiting in groups %}<tr data-group="{{ key }}"><td>{{ label }}</td><td>{{ total }}</td><td>{{ done }}</td><td><strong>{{ waiting }}</strong></td></tr>{% endfor %}</tbody></table>
+  {% if cap %}<p id="cap">Students: {{ used }} of {{ cap }} allowed by your subscription.</p>{% endif %}
+  <form method="post" action="{% url 'invitations_send' %}" class="form-inline">{% csrf_token %}
+    <label class="mr-2" for="id_group">Invite</label>{{ form.group }} <span class="mx-2">section</span>{{ form.section }}
+    <button class="btn btn-primary ml-2" id="send-button">Send invitations</button>
+  </form>
+</div></div>
+<div class="card"><div class="card-body">
+  <form method="get" class="form-inline mb-2"><span class="mr-2">Show</span>{{ form.group }} {{ form.section }} <button class="btn btn-secondary btn-sm ml-2">Filter</button> <a class="ml-2" href="{% url 'invitations_home' %}">all</a></form>
+  <table class="table table-sm table-bordered" id="waiting"><thead class="thead-light"><tr><th>Name</th><th>E-mail</th><th>Role</th><th>Section</th><th>Invitations</th><th></th></tr></thead><tbody>
+  {% for p in page %}<tr data-user="{{ p.pk }}"><td>{{ p.first_name }} {{ p.last_name }}</td><td>{{ p.email }}</td><td>{{ p.get_user_type_display }}</td>
+    <td>{% if p.user_type == '3' %}{{ p.student.section|default:"-" }}{% endif %}</td>
+    <td>{% if p.sent_count %}{{ p.sent_count }}, last {{ p.last_sent|date:"j M Y H:i" }}{% else %}never invited{% endif %}</td>
+    <td><form method="post" action="{% url 'invitations_send_one' p.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-link btn-sm p-0">{% if p.sent_count %}Send again{% else %}Send{% endif %}</button></form></td></tr>
+  {% empty %}<tr><td colspan="6">Everyone has set a password.</td></tr>{% endfor %}</tbody></table>
+  {% if page.has_other_pages %}<p>Page {{ page.number }} of {{ page.paginator.num_pages }}:
+    {% if page.has_previous %}<a href="?{{ querystring }}&page={{ page.previous_page_number }}">previous</a>{% endif %}
+    {% if page.has_next %}<a href="?{{ querystring }}&page={{ page.next_page_number }}">next</a>{% endif %}</p>{% endif %}
+</div></div>
+</div></section>
+{% endblock content %}

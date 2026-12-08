@@ -66,12 +66,25 @@ def set_password_url(request, college, user):
     return '%s://%s%s' % (request.scheme, host, path)
 
 
-def create(request, name, code, first_name, last_name, email):
+def set_plan(request, college, plan, student_cap):
+    from audit_trail.models import AuditLog
+    before = (college.plan, college.student_cap)
+    if before == (plan, student_cap):
+        return False
+    college.plan, college.student_cap = plan, student_cap
+    with schema_context(get_public_schema_name()):
+        college.save(update_fields=['plan', 'student_cap'])
+    audit(college, request, AuditLog.Action.UPDATE, 'Plan and student cap changed',
+          {'plan': [before[0], plan], 'student_cap': [before[1], student_cap]})
+    return True
+
+
+def create(request, name, code, first_name, last_name, email, plan=College.PILOT, student_cap=None):
     """Create the college, its address and its first college admin. Returns (college, set-password URL)."""
     from audit_trail.models import AuditLog
     from main_app.models import CustomUser
     with schema_context(get_public_schema_name()):  # colleges are created from the public schema; the request's own comes back after
-        college = College(schema_name=code, name=name.strip(), onboarded_by=request.user.email)
+        college = College(schema_name=code, name=name.strip(), onboarded_by=request.user.email, plan=plan, student_cap=student_cap)
         college.save()  # creates and migrates the schema
         Domain.objects.create(tenant=college, domain=domain_for(code), is_primary=True)
     with tenant_context(college):
@@ -80,7 +93,8 @@ def create(request, name, code, first_name, last_name, email):
                                                last_name=last_name.strip(), user_type=1)
         url = set_password_url(request, college, admin)
     audit(college, request, AuditLog.Action.CREATE, 'College onboarded: %s' % college.name,
-          {'address': [None, domain_for(code)], 'first_admin': [None, admin.email]})
+          {'address': [None, domain_for(code)], 'first_admin': [None, admin.email], 'plan': [None, plan],
+           'student_cap': [None, student_cap]})
     return college, url
 
 

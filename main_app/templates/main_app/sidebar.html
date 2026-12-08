@@ -90,6 +90,10 @@
         </div>
 
         <div class="nav-item">
+            {% url 'invitations_home' as invitations_home %}
+            <a href="{{ invitations_home }}" class="nav-link {% if '/invitations/' in request.path %}active{% endif %}"><i class="nav-icon fas fa-envelope-open-text"></i><span class="nav-text">Login invitations</span></a>
+        </div>
+        <div class="nav-item">
             {% url 'privacy_home' as privacy_home %}
             <a href="{{ privacy_home }}" class="nav-link {% if '/privacy/' in request.path %}active{% endif %}"><i class="nav-icon fas fa-user-shield"></i><span class="nav-text">Privacy requests</span></a>
         </div>

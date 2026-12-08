@@ -33,6 +33,7 @@ class PlatformAdminSite(OTPAdminSite):
             path('colleges/<int:pk>/link/', wrap(v.new_link), name='platform_new_link'),
             path('colleges/<int:pk>/pause/', wrap(v.pause), name='platform_pause'),
             path('colleges/<int:pk>/resume/', wrap(v.resume), name='platform_resume'),
+            path('colleges/<int:pk>/plan/', wrap(v.set_plan), name='platform_plan'),
         ] + super().get_urls()
 
     def has_permission(self, request):

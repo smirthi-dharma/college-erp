@@ -78,6 +78,7 @@ TENANT_APPS = [
     'fees.apps.FeesConfig',
     'obe.apps.ObeConfig',
     'privacy.apps.PrivacyConfig',
+    'invitations.apps.InvitationsConfig',
     'audit_trail',
     'axes',
     'django_otp',
@@ -203,17 +204,17 @@ SESSION_COOKIE_AGE = 1209600  # 2 weeks in seconds (default)
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True  # This will be overridden by remember me
 SESSION_SAVE_EVERY_REQUEST = True  # Save session on every request to extend expiry
 
-# EMAIL_BACKEND = 'django.core.mail.backends.filebased.EmailBackend'
-# EMAIL_FILE_PATH = os.path.join(BASE_DIR, "sent_mails")
-
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
-
-EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER') 
-EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
-EMAIL_USE_TLS = True
-# DEFAULT_FROM_EMAIL = "School Management System <admin@admin.com>"
+# E-mail (docs/INVITATIONS_ACCEPTANCE.md, V5): everything from the environment. Without EMAIL_HOST in development the
+# e-mails are printed to the console; tests use Django's in-memory outbox.
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND') or ('django.core.mail.backends.smtp.EmailBackend' if EMAIL_HOST or not DEBUG
+                                                     else 'django.core.mail.backends.console.EmailBackend')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', '1') == '1'
+EMAIL_TIMEOUT = 20
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'no-reply@localhost')
 
 # STATICFILES_STORAGE was removed in Django 5.1; STORAGES replaces it.
 STORAGES = {
