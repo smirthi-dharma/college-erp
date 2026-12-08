@@ -20,8 +20,9 @@ class AccountSetupEmailTests(TwoCollegeTestCase):
 
     def make_pending_user(self, email='pending@a.in'):
         user = self.make_user(self.college_a, email, '3', 'Pending', 'Student')
-        user.set_unusable_password()
-        user.save(update_fields=['password'])
+        with tenant_context(self.college_a):
+            user.set_unusable_password()
+            user.save(update_fields=['password'])
         return user
 
     def test_admin_can_send_one_time_setup_link_to_pending_student(self):
