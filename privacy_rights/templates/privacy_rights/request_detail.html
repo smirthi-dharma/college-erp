@@ -1,0 +1,29 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  <p><a href="{% url 'privacy_request_list' %}">Back to requests</a></p>
+  <div class="card"><div class="card-body">
+    <dl class="row">
+      <dt class="col-sm-3">Reference</dt><dd class="col-sm-9">#{{ case.pk }}</dd>
+      {% if is_college_admin %}<dt class="col-sm-3">Subject</dt><dd class="col-sm-9">{{ case.subject_label }}</dd>{% endif %}
+      <dt class="col-sm-3">Request</dt><dd class="col-sm-9">{{ case.get_request_type_display }}</dd>
+      <dt class="col-sm-3">Status</dt><dd class="col-sm-9">{{ case.get_status_display }}</dd>
+      <dt class="col-sm-3">Identity check</dt><dd class="col-sm-9">{{ case.get_identity_status_display }}</dd>
+      {% if is_college_admin %}<dt class="col-sm-3">Received through</dt><dd class="col-sm-9">{{ case.get_intake_channel_display }}</dd>{% endif %}
+      <dt class="col-sm-3">Received</dt><dd class="col-sm-9">{{ case.submitted_at|date:"Y-m-d H:i" }}</dd>
+      <dt class="col-sm-3">Details</dt><dd class="col-sm-9">{{ case.request_details|linebreaksbr|default:"No additional details provided." }}</dd>
+      {% if case.response_summary %}<dt class="col-sm-3">Response</dt><dd class="col-sm-9">{{ case.response_summary|linebreaksbr }}</dd>{% endif %}
+      {% if is_college_admin and case.internal_notes %}<dt class="col-sm-3">Internal notes</dt><dd class="col-sm-9">{{ case.internal_notes|linebreaksbr }}</dd>{% endif %}
+    </dl>
+  </div></div>
+  {% if is_college_admin %}
+  <div class="card mt-3"><div class="card-header">Review request</div><div class="card-body">
+    <p>Confirm the requester's identity before sharing information or acting on an erasure request. Check applicable retention duties with the college's privacy contact.</p>
+    <form method="post" action="{% url 'privacy_request_review' case.pk %}">{% csrf_token %}{{ review_form.as_p }}
+      <button class="btn btn-primary" type="submit">Save review</button>
+    </form>
+  </div></div>
+  {% endif %}
+</div></section>
+{% endblock content %}

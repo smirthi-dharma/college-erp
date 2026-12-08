@@ -1,0 +1,22 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  <p>{% if is_college_admin %}Requests are kept in this college's tenant. Review identity and respond through the request page.{% else %}Your request is visible to you and your college administrators.{% endif %} A request does not automatically change or erase records.</p>
+  <p><a class="btn btn-primary" href="{% url 'privacy_request_new' %}">{% if is_college_admin %}Record a request{% else %}Make a privacy request{% endif %}</a></p>
+  <div class="card"><div class="card-body table-responsive">
+    <table class="table table-sm"><thead><tr><th>Reference</th>{% if is_college_admin %}<th>Subject</th>{% endif %}<th>Request</th><th>Status</th><th>Received</th><th></th></tr></thead><tbody>
+      {% for case in requests %}<tr>
+        <td>#{{ case.pk }}</td>{% if is_college_admin %}<td>{{ case.subject_label }}</td>{% endif %}
+        <td>{{ case.get_request_type_display }}</td><td>{{ case.get_status_display }}</td>
+        <td>{{ case.submitted_at|date:"Y-m-d H:i" }}</td><td><a href="{% url 'privacy_request_detail' case.pk %}">Open</a></td>
+      </tr>{% empty %}<tr><td colspan="6">No requests yet.</td></tr>{% endfor %}
+    </tbody></table>
+    {% if requests.has_other_pages %}<nav aria-label="Request pages">
+      {% if requests.has_previous %}<a href="?page={{ requests.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ requests.number }} of {{ requests.paginator.num_pages }}</span>
+      {% if requests.has_next %}<a href="?page={{ requests.next_page_number }}">Next</a>{% endif %}
+    </nav>{% endif %}
+  </div></div>
+</div></section>
+{% endblock content %}

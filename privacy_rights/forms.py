@@ -1,0 +1,99 @@
+from django import forms
+
+from main_app.models import Guardian, Student
+
+from .models import DataRightsRequest
+
+
+class RequestFormBase(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault('class', 'form-control')
+
+
+class StudentRequestForm(RequestFormBase):
+    class Meta:
+        model = DataRightsRequest
+        fields = ['request_type', 'request_details']
+        widgets = {
+            'request_details': forms.Textarea(attrs={'rows': 5, 'maxlength': 2000}),
+        }
+        labels = {'request_details': 'Details (do not include passwords or payment details)'}
+
+    def clean_request_details(self):
+        value = (self.cleaned_data.get('request_details') or '').strip()
+        if self.cleaned_data.get('request_type') != DataRightsRequest.ACCESS and not value:
+            raise forms.ValidationError('Add a short description so the college can review this request.')
+        if len(value) > 2000:
+            raise forms.ValidationError('Keep the details under 2,000 characters.')
+        return value
+
+
+class AdminIntakeForm(StudentRequestForm):
+    student = forms.ModelChoiceField(
+        queryset=Student.objects.select_related('admin').order_by('roll_number', 'pk'),
+        required=False, empty_label='Select a student')
+    guardian = forms.ModelChoiceField(
+        queryset=Guardian.objects.order_by('full_name', 'pk'),
+        required=False, empty_label='Select a guardian')
+    intake_channel = forms.ChoiceField(choices=[
+        (DataRightsRequest.EMAIL, 'Email'),
+        (DataRightsRequest.PHONE, 'Phone'),
+        (DataRightsRequest.IN_PERSON, 'In person'),
+        (DataRightsRequest.ADMIN_ENTERED, 'Entered by college admin'),
+    ])
+
+    class Meta(StudentRequestForm.Meta):
+        fields = ['student', 'guardian', 'request_type', 'intake_channel', 'request_details']
+        labels = {'request_details': 'Request details (avoid unnecessary personal information)'}
+
+    def clean(self):
+        cleaned = super().clean()
+        if bool(cleaned.get('student')) == bool(cleaned.get('guardian')):
+            raise forms.ValidationError('Select exactly one student or guardian.')
+        return cleaned
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.student = self.cleaned_data['student']
+        instance.guardian = self.cleaned_data['guardian']
+        instance.intake_channel = self.cleaned_data['intake_channel']
+        if commit:
+            instance.save()
+        return instance
+
+
+class RequestReviewForm(RequestFormBase):
+    class Meta:
+        model = DataRightsRequest
+        fields = ['identity_status', 'status', 'response_summary', 'internal_notes']
+        widgets = {
+            'response_summary': forms.Textarea(attrs={'rows': 4, 'maxlength': 2000}),
+            'internal_notes': forms.Textarea(attrs={'rows': 4, 'maxlength': 2000}),
+        }
+        labels = {
+            'response_summary': 'Response visible to the student or guardian',
+            'internal_notes': 'Internal notes (college admin only)',
+        }
+
+    def clean_response_summary(self):
+        value = (self.cleaned_data.get('response_summary') or '').strip()
+        if len(value) > 2000:
+            raise forms.ValidationError('Keep the response under 2,000 characters.')
+        return value
+
+    def clean_internal_notes(self):
+        value = (self.cleaned_data.get('internal_notes') or '').strip()
+        if len(value) > 2000:
+            raise forms.ValidationError('Keep the notes under 2,000 characters.')
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('status') in (DataRightsRequest.FULFILLED, DataRightsRequest.DECLINED):
+            if not (cleaned.get('response_summary') or '').strip():
+                self.add_error('response_summary', 'Add a response before closing a request.')
+            if cleaned.get('identity_status') != DataRightsRequest.VERIFIED:
+                self.add_error('identity_status', "Verify the requester's identity before closing a request.")
+        return cleaned
