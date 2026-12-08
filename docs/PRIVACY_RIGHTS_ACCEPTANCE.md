@@ -15,6 +15,7 @@ Status: implemented in phases. The request register records access, correction, 
 - The current export includes the student's account/profile fields, academic placement, enrolment history, attendance, internal marks, and guardian relationship labels. It excludes guardian contact details/consent evidence, uploaded file contents, message-delivery content, audit-log entries, and other students' records.
 - Export identity is checked by a college admin in the case workflow. Only the college admin and the student linked to the case can download it; teacher and Management roles are refused.
 - Correction requests retain the requested change in the case details. After identity verification, a college admin records whether it was applied, the existing record was already correct, or it was not applied; a completed or declined case still needs a response visible to the requester. This records the decision and does not edit student, academic, attendance, fee, or guardian data.
+- Each college can publish its approved plain-text privacy notice and configure a privacy contact name, email, and phone in its own tenant. The public page is available without login; an unconfigured notice is shown as unpublished. The application does not draft legal notice text.
 
 ## Follow-up work
 
@@ -22,7 +23,7 @@ Status: implemented in phases. The request register records access, correction, 
 - Add a safe export path for guardian-only requests after guardians have an authenticated portal and identity-verification process.
 - Define and review any later, field-specific correction execution workflow with the relevant data owners, including evidence and rollback requirements.
 - Add a controlled erasure/anonymisation process that checks educational, financial, and other retention requirements before changing records. No automatic deletion should be added until those retention rules are agreed with the college.
-- Add a configurable college privacy contact and public notice, plus a parent/guardian submission path with identity verification.
+- Add a parent/guardian submission path with identity verification. Have the college's counsel review notice wording and data categories before relying on the public notice.
 - Integrate exports and retention checks for fee and OBE records after their currently open PRs merge.
 - Prepare a Data Processing Agreement with legal review.
 
@@ -46,3 +47,4 @@ The Digital Personal Data Protection Act, 2023 and the Digital Personal Data Pro
 9. An unverified, declined, guardian-only, or unrelated student's case cannot generate an export.
 10. A verified student access export contains only the linked student's bounded data scope, sets no-store headers, and writes an immutable metadata-only generation record without storing the JSON file.
 11. A correction request cannot be closed without verified identity, a public response, and an outcome that matches its completed or declined status; saving the outcome does not change the underlying student records.
+12. The privacy notice is readable without login on the tenant's domain, each college's settings are isolated to its schema, and the notice text and contact fields are masked in audit logs.

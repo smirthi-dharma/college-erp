@@ -86,6 +86,14 @@
             </a>
         </div>
 
+        <div class="nav-item">
+            {% url 'privacy_notice_settings' as privacy_notice_settings %}
+            <a href="{{ privacy_notice_settings }}" class="nav-link {% if privacy_notice_settings == request.path %}active{% endif %}">
+                <i class="nav-icon fas fa-user-cog"></i>
+                <span class="nav-text">Privacy notice settings</span>
+            </a>
+        </div>
+
         <h6 class="nav-section-title">User Management</h6>
         
         <div class="nav-item">
@@ -284,6 +292,14 @@
             </a>
         </div>
     {% endif %}
+
+    <div class="nav-item">
+        {% url 'privacy_notice' as privacy_notice %}
+        <a href="{{ privacy_notice }}" class="nav-link {% if privacy_notice == request.path %}active{% endif %}">
+            <i class="nav-icon fas fa-file-alt"></i>
+            <span class="nav-text">Privacy notice</span>
+        </a>
+    </div>
 </div>
 
 <script>

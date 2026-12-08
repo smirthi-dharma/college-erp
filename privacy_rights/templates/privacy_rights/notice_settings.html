@@ -1,0 +1,14 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}College privacy notice settings{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  <p>Enter the contact details and notice text approved by the college. Saving publishes this plain-text content on the public page. The application does not draft legal wording.</p>
+  <p><a href="{% url 'privacy_notice' %}" target="_blank" rel="noopener">Preview public privacy notice</a></p>
+  <div class="card"><div class="card-body">
+    <form method="post">{% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn-primary" type="submit">Save privacy notice</button>
+    </form>
+  </div></div>
+</div></section>
+{% endblock content %}

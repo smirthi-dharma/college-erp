@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy notice — {{ college_name }}</title>
+  <style>
+    body { color: #253247; font: 16px/1.6 system-ui, sans-serif; margin: 0; background: #f4f7fb; }
+    main { max-width: 760px; margin: 48px auto; padding: 32px; background: white; border-radius: 12px; }
+    h1, h2 { color: #172b4d; }
+    .notice { white-space: normal; }
+    .muted { color: #5d6b7e; }
+    @media (max-width: 640px) { main { margin: 0; padding: 24px 18px; border-radius: 0; } }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="{% url 'login_page' %}">College ERP sign in</a></p>
+    <h1>Privacy notice</h1>
+    <p>{{ college_name }}</p>
+    {% if notice and notice.notice_text %}
+      <div class="notice">{{ notice.notice_text|linebreaksbr }}</div>
+    {% else %}
+      <p class="muted">The college has not published its privacy notice yet.</p>
+    {% endif %}
+
+    <section aria-labelledby="privacy-contact-heading">
+      <h2 id="privacy-contact-heading">Privacy contact</h2>
+      {% if notice %}
+        {% if notice.contact_name %}<p>{{ notice.contact_name }}</p>{% endif %}
+        {% if notice.contact_email %}<p>Email: <a href="mailto:{{ notice.contact_email }}">{{ notice.contact_email }}</a></p>{% endif %}
+        {% if notice.contact_phone %}<p>Phone: {{ notice.contact_phone }}</p>{% endif %}
+      {% endif %}
+      {% if not notice %}
+        <p class="muted">The college has not configured a privacy contact yet.</p>
+      {% elif not notice.contact_name and not notice.contact_email and not notice.contact_phone %}
+        <p class="muted">The college has not configured a privacy contact yet.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

@@ -2,7 +2,7 @@ from django import forms
 
 from main_app.models import Guardian, Student
 
-from .models import DataRightsRequest
+from .models import CollegePrivacyNotice, DataRightsRequest
 
 
 class RequestFormBase(forms.ModelForm):
@@ -126,3 +126,21 @@ class RequestReviewForm(RequestFormBase):
                     'Record a correction outcome when completing or declining the request.',
                 )
         return cleaned
+
+
+class PrivacyNoticeForm(RequestFormBase):
+    class Meta:
+        model = CollegePrivacyNotice
+        fields = ['contact_name', 'contact_email', 'contact_phone', 'notice_text']
+        widgets = {
+            'notice_text': forms.Textarea(attrs={'rows': 16, 'maxlength': 10000}),
+        }
+        labels = {
+            'contact_name': 'Privacy contact name',
+            'contact_email': 'Privacy contact email',
+            'contact_phone': 'Privacy contact phone',
+            'notice_text': 'College-approved privacy notice',
+        }
+        help_texts = {
+            'notice_text': 'Plain text only. Saving publishes it on this college’s public privacy notice page.',
+        }

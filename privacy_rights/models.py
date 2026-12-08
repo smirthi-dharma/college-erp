@@ -140,3 +140,20 @@ class DataRightsExportLog(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ExportLogImmutable('Data export log entries cannot be deleted.')
+
+
+class CollegePrivacyNotice(models.Model):
+    """College-approved public privacy text and contact details for this tenant."""
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    contact_name = models.CharField(max_length=120, blank=True, default='')
+    contact_email = models.EmailField(blank=True, default='')
+    contact_phone = models.CharField(max_length=40, blank=True, default='')
+    notice_text = models.TextField(blank=True, default='', max_length=10000)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'college privacy notice'
+        verbose_name_plural = 'college privacy notice'
+
+    def __str__(self):
+        return 'College privacy notice'
