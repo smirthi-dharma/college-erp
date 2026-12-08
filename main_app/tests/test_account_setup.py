@@ -47,7 +47,7 @@ class AccountSetupEmailTests(TwoCollegeTestCase):
         self.assertEqual(page.status_code, 200)
         self.assertEqual(page.redirect_chain[-1][0], set_password_url)
 
-        new_password = 'An-even-better-password-42'
+        new_password = 'An-even-better-password-42'  # pragma: allowlist secret
         changed = public_client.post(
             set_password_url,
             {'new_password1': new_password, 'new_password2': new_password},

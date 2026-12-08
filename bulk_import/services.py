@@ -42,7 +42,7 @@ def _users_blockers(users, student_side):
     reasons = []
     if users.filter(last_login__isnull=False).exists():
         reasons.append('someone imported by this file has already logged in')
-    if users.exclude(password__startswith='!').exists():
+    if users.exclude(password__startswith='!').exists():  # noqa: S106
         reasons.append('someone imported by this file has already set a password')
     ids = list(users.values_list('pk', flat=True))
     if student_side:
