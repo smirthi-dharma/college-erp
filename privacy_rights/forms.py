@@ -68,26 +68,39 @@ class RequestReviewForm(RequestFormBase):
     class Meta:
         model = DataRightsRequest
         fields = [
-            'identity_status', 'status', 'correction_outcome', 'response_summary', 'internal_notes',
+            'identity_status', 'status', 'correction_outcome', 'erasure_review_completed',
+            'erasure_review_notes', 'response_summary', 'internal_notes',
         ]
         widgets = {
             'correction_outcome': forms.Select(),
+            'erasure_review_notes': forms.Textarea(attrs={'rows': 4, 'maxlength': 4000}),
             'response_summary': forms.Textarea(attrs={'rows': 4, 'maxlength': 2000}),
             'internal_notes': forms.Textarea(attrs={'rows': 4, 'maxlength': 2000}),
         }
         labels = {
             'correction_outcome': 'Correction outcome',
+            'erasure_review_completed': 'Retention review completed',
+            'erasure_review_notes': 'Retention review basis (college admin only)',
             'response_summary': 'Response visible to the student or guardian',
             'internal_notes': 'Internal notes (college admin only)',
         }
         help_texts = {
             'correction_outcome': 'Records the review result only; this workflow does not change student records.',
+            'erasure_review_completed': (
+                'Check the college-approved retention schedule for every affected record category.'
+            ),
+            'erasure_review_notes': (
+                'Record the applicable categories and policy basis. This does not delete or anonymise data.'
+            ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance.request_type != DataRightsRequest.CORRECTION:
             self.fields.pop('correction_outcome')
+        if self.instance.request_type != DataRightsRequest.ERASURE:
+            self.fields.pop('erasure_review_completed')
+            self.fields.pop('erasure_review_notes')
 
     def clean_response_summary(self):
         value = (self.cleaned_data.get('response_summary') or '').strip()
@@ -99,6 +112,12 @@ class RequestReviewForm(RequestFormBase):
         value = (self.cleaned_data.get('internal_notes') or '').strip()
         if len(value) > 2000:
             raise forms.ValidationError('Keep the notes under 2,000 characters.')
+        return value
+
+    def clean_erasure_review_notes(self):
+        value = (self.cleaned_data.get('erasure_review_notes') or '').strip()
+        if len(value) > 4000:
+            raise forms.ValidationError('Keep the retention review notes under 4,000 characters.')
         return value
 
     def clean(self):
@@ -125,6 +144,22 @@ class RequestReviewForm(RequestFormBase):
                     'correction_outcome',
                     'Record a correction outcome when completing or declining the request.',
                 )
+        if self.instance.request_type == DataRightsRequest.ERASURE:
+            review_completed = cleaned.get('erasure_review_completed')
+            review_notes = (cleaned.get('erasure_review_notes') or '').strip()
+            if review_completed and not review_notes:
+                self.add_error('erasure_review_notes', 'Record the retention basis before marking the review complete.')
+            if status in (DataRightsRequest.FULFILLED, DataRightsRequest.DECLINED):
+                if not review_completed:
+                    self.add_error(
+                        'erasure_review_completed',
+                        'Complete the retention review before closing an erasure request.',
+                    )
+                if not review_notes:
+                    self.add_error(
+                        'erasure_review_notes',
+                        'Record the retention basis before closing an erasure request.',
+                    )
         return cleaned
 
 

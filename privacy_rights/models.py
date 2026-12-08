@@ -65,6 +65,8 @@ class DataRightsRequest(models.Model):
     request_details = models.TextField(blank=True, default='')
     correction_outcome = models.CharField(
         max_length=20, choices=CORRECTION_OUTCOMES, blank=True, default='')
+    erasure_review_completed = models.BooleanField(default=False)
+    erasure_review_notes = models.TextField(blank=True, default='')
     response_summary = models.TextField(blank=True, default='')
     internal_notes = models.TextField(blank=True, default='')
     submitted_at = models.DateTimeField(default=timezone.now, db_index=True)
