@@ -1,0 +1,156 @@
+{
+ "_note": "Generated from docs/obe_seed.json (docs/ is not shipped in the image). Prescribed by NBA/AICTE: read-only for colleges.",
+ "po_sets": {
+  "NBA_UG_ENGG_GAPC4": {
+   "framework": "NBA GAPC V4.0",
+   "outcomes": [
+    {
+     "code": "PO1",
+     "title": "Engineering Knowledge",
+     "statement": "Apply knowledge of mathematics, natural science, computing, engineering fundamentals and an engineering specialization as specified in WK1 to WK4 respectively to develop to the solution of complex engineering problems."
+    },
+    {
+     "code": "PO2",
+     "title": "Problem Analysis",
+     "statement": "Identify, formulate, review research literature and analyze complex engineering problems reaching substantiated conclusions with consideration for sustainable development."
+    },
+    {
+     "code": "PO3",
+     "title": "Design/Development of Solutions",
+     "statement": "Design creative solutions for complex engineering problems and design/develop systems/components/processes to meet identified needs with consideration for the public health and safety, whole-life cost, net zero carbon, culture, society and environment as required."
+    },
+    {
+     "code": "PO4",
+     "title": "Conduct Investigations of Complex Problems",
+     "statement": "Conduct investigations of complex engineering problems using research-based knowledge including design of experiments, modelling, analysis & interpretation of data to provide valid conclusions."
+    },
+    {
+     "code": "PO5",
+     "title": "Engineering Tool Usage",
+     "statement": "Create, select and apply appropriate techniques, resources and modern engineering & IT tools, including prediction and modelling recognizing their limitations to solve complex engineering problems."
+    },
+    {
+     "code": "PO6",
+     "title": "The Engineer and The World",
+     "statement": "Analyze and evaluate societal and environmental aspects while solving complex engineering problems for its impact on sustainability with reference to economy, health, safety, legal framework, culture and environment."
+    },
+    {
+     "code": "PO7",
+     "title": "Ethics",
+     "statement": "Apply ethical principles and commit to professional ethics, human values, diversity and inclusion; adhere to national & international laws."
+    },
+    {
+     "code": "PO8",
+     "title": "Individual and Collaborative Team work",
+     "statement": "Function effectively as an individual, and as a member or leader in diverse/multi-disciplinary teams."
+    },
+    {
+     "code": "PO9",
+     "title": "Communication",
+     "statement": "Communicate effectively and inclusively within the engineering community and society at large, such as being able to comprehend and write effective reports and design documentation, make effective presentations considering cultural, language, and learning differences."
+    },
+    {
+     "code": "PO10",
+     "title": "Project Management and Finance",
+     "statement": "Apply knowledge and understanding of engineering management principles and economic decision-making and apply these to one's own work, as a member and leader in a team, and to manage projects and in multidisciplinary environments."
+    },
+    {
+     "code": "PO11",
+     "title": "Life-Long Learning",
+     "statement": "Recognize the need for, and have the preparation and ability for i) independent and life-long learning ii) adaptability to new and emerging technologies and iii) critical thinking in the broadest context of technological change."
+    }
+   ]
+  },
+  "NBA_UG_ENGG_GAPC3": {
+   "framework": "NBA GAPC V3.0 (legacy)",
+   "outcomes": [
+    {
+     "code": "PO1",
+     "title": "Engineering knowledge",
+     "statement": "Apply the knowledge of mathematics, science, engineering fundamentals, and an engineering specialisation for the solution of complex engineering problems."
+    },
+    {
+     "code": "PO2",
+     "title": "Problem analysis",
+     "statement": "Identify, formulate, research literature, and analyse complex engineering problems reaching substantiated conclusions using first principles of mathematics, natural sciences, and engineering sciences."
+    },
+    {
+     "code": "PO3",
+     "title": "Design/Development of Solutions",
+     "statement": "Design solutions for complex engineering problems and design system components or processes that meet the specified needs with appropriate consideration for public health and safety, and cultural, societal, and environmental considerations."
+    },
+    {
+     "code": "PO4",
+     "title": "Conduct investigations of complex problems",
+     "statement": "Use research-based knowledge and research methods including design of experiments, analysis and interpretation of data, and synthesis of the information to provide valid conclusions."
+    },
+    {
+     "code": "PO5",
+     "title": "Modern tool usage",
+     "statement": "Create, select, and apply appropriate techniques, resources, and modern engineering and IT tools including prediction and modelling to complex engineering activities with an understanding of the limitations."
+    },
+    {
+     "code": "PO6",
+     "title": "The engineer and society",
+     "statement": "Apply reasoning informed by the contextual knowledge to assess societal, health, safety, legal, and cultural issues and the consequent responsibilities relevant to the professional engineering practice."
+    },
+    {
+     "code": "PO7",
+     "title": "Environment and sustainability",
+     "statement": "Understand the impact of the professional engineering solutions in societal and environmental contexts, and demonstrate the knowledge of, and the need for sustainable development."
+    },
+    {
+     "code": "PO8",
+     "title": "Ethics",
+     "statement": "Apply ethical principles and commit to professional ethics and responsibilities and norms of the engineering practice."
+    },
+    {
+     "code": "PO9",
+     "title": "Individual and team work",
+     "statement": "Function effectively as an individual, and as a member or leader in diverse teams, and in multidisciplinary settings."
+    },
+    {
+     "code": "PO10",
+     "title": "Communication",
+     "statement": "Communicate effectively on complex engineering activities with the engineering community and with the society at large, such as being able to comprehend and write effective reports and design documentation, make effective presentations, and give and receive clear instructions."
+    },
+    {
+     "code": "PO11",
+     "title": "Project management and finance",
+     "statement": "Demonstrate knowledge and understanding of the engineering and management principles and apply these to one's work, as a member and leader in a team, to manage projects and in multidisciplinary environments."
+    },
+    {
+     "code": "PO12",
+     "title": "Life-long learning",
+     "statement": "Recognise the need for, and have the preparation and ability to engage in independent and life-long learning in the broadest context of technological change."
+    }
+   ]
+  }
+ },
+ "bloom_levels": [
+  {
+   "code": "L1",
+   "name": "Remembering"
+  },
+  {
+   "code": "L2",
+   "name": "Understanding"
+  },
+  {
+   "code": "L3",
+   "name": "Applying"
+  },
+  {
+   "code": "L4",
+   "name": "Analysing"
+  },
+  {
+   "code": "L5",
+   "name": "Evaluating"
+  },
+  {
+   "code": "L6",
+   "name": "Creating"
+  }
+ ]
+}

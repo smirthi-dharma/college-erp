@@ -1,0 +1,18 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid"><div class="card"><div class="card-body">
+  <p>Type the marks; <strong>AB</strong> for absent; leave empty if not marked yet. <a href="{% url 'obe_assessment' assessment.pk %}">Questions</a> &middot; <a href="{% url 'obe_offering' offering.pk %}">Back to the offering</a></p>
+  {% if read_only %}<div class="alert alert-info">Locked: only the college admin can change marks now.</div>{% elif assessment.locked %}<div class="alert alert-warning">Locked: give a reason for any change. It is kept with the change.</div>{% endif %}
+  {% if not questions %}<p>Add questions first.</p>{% else %}
+  <form method="post" novalidate>{% csrf_token %}
+  <div class="table-responsive"><table class="table table-sm table-bordered" id="marks"><thead class="thead-light"><tr><th>Roll no.</th><th>Student</th>{% for q in questions %}<th>{{ q.label }} <small>/{{ q.max_marks.normalize }}</small></th>{% endfor %}</tr></thead><tbody>
+  {% for s, cells in rows %}<tr><td>{{ s.roll_number|default:"" }}</td><td>{{ s.admin.get_full_name }}</td>
+    {% for q, value, error in cells %}<td{% if error %} class="table-danger" title="{{ error }}"{% endif %}>{% if read_only %}{{ value|default:"" }}{% else %}<input name="m_{{ s.pk }}_{{ q.pk }}" value="{{ value }}" size="3" inputmode="decimal" class="form-control form-control-sm" aria-label="{{ s.admin.get_full_name }} {{ q.label }}">{% if error %}<small class="text-danger">{{ error }}</small>{% endif %}{% endif %}</td>{% endfor %}</tr>
+  {% empty %}<tr><td colspan="{{ questions|length|add:2 }}">No students enrolled.</td></tr>{% endfor %}</tbody></table></div>
+  {% if reason_form and not read_only %}{% with form=reason_form %}{% include 'obe/_fields.html' %}{% endwith %}{% endif %}
+  {% if not read_only %}<button class="btn btn-primary">Save marks</button>{% endif %}
+  </form>{% endif %}
+  {% if changes %}<h5 class="mt-4">Changes after locking</h5><ul>{% for c in changes %}<li>{{ c.changed_at|date:"j M Y H:i" }}, {{ c.changed_by }}: {{ c.changed }} mark(s). {{ c.reason }}</li>{% endfor %}</ul>{% endif %}
+</div></div></div></section>
+{% endblock content %}

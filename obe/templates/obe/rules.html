@@ -1,0 +1,16 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid"><div class="card"><div class="card-body">
+  <p>Current: {% if current.pk %}version {{ current.version }}{% else %}the defaults (not saved yet){% endif %}. Saving a change creates a new version; results and snapshots name the version they used.</p>
+  <form method="post" novalidate>{% csrf_token %}
+    {% with form=po_form %}{% include 'obe/_fields.html' %}{% endwith %}
+    {% include 'obe/_fields.html' %}
+    <button class="btn btn-primary">Save</button> <a class="btn btn-secondary" href="{% url 'obe_home' %}">Back</a>
+  </form>
+  <h5 class="mt-4">History</h5>
+  <table class="table table-sm table-bordered"><thead class="thead-light"><tr><th>Version</th><th>Saved</th><th>By</th><th>Target</th><th>Bands</th><th>Absent</th><th>Course PO</th><th>PO target</th></tr></thead><tbody>
+  {% for r in history %}<tr><td>v{{ r.version }}</td><td>{{ r.created_at|date:"j M Y H:i" }}</td><td>{{ r.created_by }}</td><td>{{ r.get_target_mode_display }}{% if r.target_mode == 'fixed' %} ({{ r.threshold_pct }}%){% endif %}</td><td>{{ r.level3_pct }}/{{ r.level2_pct }}/{{ r.level1_pct }}</td><td>{{ r.get_absent_policy_display }}</td><td>{{ r.get_course_po_formula_display }}</td><td>{{ r.po_target }}</td></tr>
+  {% empty %}<tr><td colspan="8">Nothing saved yet.</td></tr>{% endfor %}</tbody></table>
+</div></div></div></section>
+{% endblock content %}

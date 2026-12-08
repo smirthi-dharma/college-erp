@@ -11,7 +11,7 @@ copied into the repo folder.
 |---|---|
 | Platform | Multi-tenant (schema per college), RBAC on every URL with a deny-by-default test, append-only audit log, 2FA platform admin, login lockout, CSP, private photos, encrypted secrets with key rotation, backups to R2 with restore drill, Sentry without personal data, `/healthz`, Docker stack. Stronger than most Indian competitors on security. |
 | Pilot items built | 1 Institution setup, 2 Bulk import, 3 Student 360, 4 Attendance + shortage, 7a WhatsApp absence digest, 8 Principal dashboard, PWA. |
-| Pilot items missing | **5 CO-PO attainment** (designed, waiting on faculty answers), **6 Fees + Razorpay** (notes only), 7b fee and marks WhatsApp alerts. |
+| Pilot items missing | **5 CO-PO attainment** (part 1 built 2026-12-01 with defaults; SEE, rubrics, surveys, NBA/NAAC exports left), **6 Fees + Razorpay** (notes only), 7b fee and marks WhatsApp alerts. |
 | Not proven in the field | No staging server live, no real Android phone test, no 30-second attendance timing, no real principal has used it, no Meta test-number run. |
 | Non-negotiables open | DPDP export/deletion, monthly restore test actually run on staging, CSP `unsafe-inline`. |
 

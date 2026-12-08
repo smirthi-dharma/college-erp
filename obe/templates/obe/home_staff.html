@@ -1,0 +1,11 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid"><div class="card"><div class="card-body">
+  <p>Add each internal assessment, its questions with their COs, then the marks. Attainment is worked out from them.</p>
+  <table class="table table-bordered"><thead class="thead-dark"><tr><th>Subject</th><th>Section</th><th>Term</th><th>Assessments</th><th></th></tr></thead><tbody>
+  {% for o in offerings %}<tr><td>{{ o.subject.code }} {{ o.subject.name }}</td><td>{{ o.section }}</td><td>{{ o.term }}</td><td>{{ o.n }}</td>
+    <td><a class="btn btn-info btn-sm" href="{% url 'obe_offering' o.pk %}">Open</a> <a class="btn btn-outline-secondary btn-sm" href="{% url 'obe_subject' o.subject_id %}">COs</a></td></tr>
+  {% empty %}<tr><td colspan="5">You teach no subjects yet.</td></tr>{% endfor %}</tbody></table>
+</div></div></div></section>
+{% endblock content %}

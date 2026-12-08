@@ -1,6 +1,6 @@
 # OBE / CO-PO data model (design for approval, nothing built yet)
 
-Status: DRAFT 2026-11-09. Pilot scope item 5: internal marks with automatic CO-PO attainment,
+Status: part 1 BUILT 2026-12-01 with default answers to the open questions: see `docs/CO_PO_ACCEPTANCE.md`. Original draft 2026-11-09. Pilot scope item 5: internal marks with automatic CO-PO attainment,
 questions tagged with CO + Bloom's level. Per docs/PROJECT_NOTES.md, build starts only after the acceptance
 checks at the bottom are agreed.
 

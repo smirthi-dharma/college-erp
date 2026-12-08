@@ -12,7 +12,8 @@ from .base import GoldenCollege
 
 # Everything Management may open. A new page is closed to Management until it is added here on purpose.
 MAY_OPEN = {'principal_dashboard', 'principal_export', 'student_list', 'student_detail', 'shortage_report', 'profile_photo', 'user_logout',
-            'fees_dues', 'fees_day', 'fees_receipt'}  # fees: read-only reports and receipts
+            'fees_dues', 'fees_day', 'fees_receipt',  # fees: read-only reports and receipts
+            'obe_home', 'obe_subject', 'obe_offering', 'obe_offering_export', 'obe_batch', 'obe_batch_export'}  # CO-PO: read only
 
 
 class ReadOnlyTests(GoldenCollege):

@@ -1,0 +1,25 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  {% if user.user_type == '1' %}<p>Order of work: rules per regulation, PSOs per programme, COs and the CO-PO map per subject. Teachers then add assessments and marks.</p>{% endif %}
+  <div class="card"><div class="card-header"><h3 class="card-title">Programme attainment (direct)</h3></div><div class="card-body">
+    <ul>{% for b in batches %}<li><a href="{% url 'obe_batch' b.pk %}">{{ b }}</a></li>{% empty %}<li>No batches yet.</li>{% endfor %}</ul></div></div>
+  {% if user.user_type == '1' %}
+  <div class="card"><div class="card-header"><h3 class="card-title">Rules per regulation</h3></div><div class="card-body">
+    <table class="table table-bordered"><thead class="thead-dark"><tr><th>Regulation</th><th>PO set</th><th>Rule</th><th>Target</th><th>Bands (L3/L2/L1)</th><th>PO target</th><th></th></tr></thead><tbody>
+    {% for reg, rule, po_set in regulations %}<tr><td>{{ reg }}</td><td>{{ po_set }}</td><td>{% if rule.pk %}v{{ rule.version }}{% else %}defaults{% endif %}</td>
+      <td>{% if rule.target_mode == 'fixed' %}{{ rule.threshold_pct }}% of marks{% else %}above class average{% endif %}</td><td>{{ rule.level3_pct }} / {{ rule.level2_pct }} / {{ rule.level1_pct }}</td><td>{{ rule.po_target }}</td>
+      <td><a class="btn btn-info btn-sm" href="{% url 'obe_rules' reg.pk %}">Edit</a></td></tr>
+    {% empty %}<tr><td colspan="7">No regulations yet.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card"><div class="card-header"><h3 class="card-title">PSOs per programme</h3></div><div class="card-body">
+    <ul>{% for p in programmes %}<li><a href="{% url 'obe_psos' p.pk %}">{{ p.code }} {{ p.name }}</a></li>{% endfor %}</ul></div></div>
+  {% endif %}
+  <div class="card"><div class="card-header"><h3 class="card-title">Subjects: COs and CO-PO map</h3></div><div class="card-body table-responsive">
+    <table class="table table-sm table-bordered"><thead class="thead-light"><tr><th>Programme</th><th>Sem</th><th>Subject</th><th>COs</th></tr></thead><tbody>
+    {% for s in subjects %}<tr><td>{{ s.programme.code }}</td><td>{{ s.semester }}</td><td><a href="{% url 'obe_subject' s.pk %}">{{ s.code }} {{ s.name }}</a></td><td>{{ s.n }}</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card"><div class="card-header"><h3 class="card-title">Offerings: CO attainment</h3></div><div class="card-body table-responsive">
+    <table class="table table-sm table-bordered"><thead class="thead-light"><tr><th>Subject</th><th>Section</th><th>Term</th><th>Assessments</th></tr></thead><tbody>
+    {% for o in offerings %}<tr><td><a href="{% url 'obe_offering' o.pk %}">{{ o.subject.code }} {{ o.subject.name }}</a></td><td>{{ o.section }}</td><td>{{ o.term }}</td><td>{{ o.n }}</td></tr>{% endfor %}</tbody></table></div></div>
+</div></section>
+{% endblock content %}

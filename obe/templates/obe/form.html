@@ -1,0 +1,10 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid"><div class="card"><div class="card-body">
+  <form method="post" novalidate>{% csrf_token %}
+    {% include 'obe/_fields.html' %}
+    <button class="btn btn-primary">Save</button> <a class="btn btn-secondary" href="{% url back.0 back.1 %}">Cancel</a>
+  </form>
+</div></div></div></section>
+{% endblock content %}

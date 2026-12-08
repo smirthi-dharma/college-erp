@@ -140,3 +140,29 @@ class SeedDemoFeesTests(TwoCollegeTestCase):
         with tenant_context(self.demo):
             self.assertEqual((FeeStructure.objects.count(), Receipt.objects.count(), Concession.objects.filter(status='approved').count(),
                               LedgerEntry.objects.count()), counts)
+
+
+class SeedDemoObeTests(TwoCollegeTestCase):
+    """CO-PO demo data: five COs, a map and one locked test with marks; added once."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.demo = _make_college(SCHEMA, 'Seed test college', 'seedtest.testserver')
+        super().setUpClass()
+
+    def test_co_po_data_is_seeded_once_and_gives_levels(self):
+        from academics.models import SubjectOffering
+        from obe import services
+        from obe.models import Assessment, CoPoMap, CourseOutcome, Mark
+        seed()
+        with tenant_context(self.demo):
+            counts = (CourseOutcome.objects.count(), CoPoMap.objects.count(), Assessment.objects.filter(status='locked').count(),
+                      Mark.objects.count())
+            self.assertEqual(counts[:3], (5, 12, 1))
+            offering = SubjectOffering.objects.get(assessments__isnull=False)
+            data = services.offering_attainment(offering)
+            self.assertTrue(all(data['results'][co.pk].level is not None for co in data['cos']))
+        seed()
+        with tenant_context(self.demo):
+            self.assertEqual((CourseOutcome.objects.count(), CoPoMap.objects.count(), Assessment.objects.count(), Mark.objects.count()),
+                             (5, 12, 1, counts[3]))

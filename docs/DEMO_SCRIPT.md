@@ -29,7 +29,9 @@ Logins: **admin@demo.in** (college admin), **staff@demo.in** (the teacher of bot
 | 9:30 | Close. | "Your data stays in India, one college can never see another, every change is in an audit log, and each college's secrets are encrypted." |
 
 ## Do not claim (not built or not proven)
-- **Fees and online payment**, **CO-PO attainment**, a real **principal dashboard** (the admin home page shows a few inherited
+- **CO-PO attainment** is built (`/obe/`, demo subject CS101) but its thresholds are common-practice defaults, not confirmed by
+  any college's IQAC, and the university exam is not included yet: show it as "internal attainment, settings yours to set".
+- **Fees and online payment**, a real **principal dashboard** (the admin home page shows a few inherited
   counts; do not call it that), exams/results, timetable, admissions.
 - **Real WhatsApp messages**: not yet tried on Meta's test number, and Tamil wording is unreviewed. Say "rehearsal / dry run".
 - **Speed on a phone**: the 30-second figure is the design target; it has not been timed on a real Android phone.
