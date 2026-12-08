@@ -1,0 +1,25 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid"><div class="card"><div class="card-body">
+  <table class="table table-sm" id="request-facts">
+    <tr><th>Kind</th><td>{{ obj.get_kind_display }}</td></tr>
+    <tr><th>Student</th><td>{% if obj.student %}{{ obj.student }} {% if obj.student.roll_number %}({{ obj.student.roll_number }}){% endif %}{% else %}-{% endif %}</td></tr>
+    <tr><th>Requested by</th><td>{{ obj.requester_name }} ({{ obj.get_relation_display }}), {{ obj.get_channel_display }}</td></tr>
+    <tr><th>Received</th><td>{{ obj.received_on|date:"j M Y" }}</td></tr>
+    <tr><th>Answer by</th><td>{{ obj.due_on|date:"j M Y" }}{% if obj.overdue %} <span class="badge badge-danger">overdue</span>{% endif %}</td></tr>
+    <tr><th>What they asked</th><td style="white-space:pre-wrap">{{ obj.request_text }}</td></tr>
+    <tr><th>Status</th><td>{{ obj.get_status_display }}{% if obj.handled_by %} ({{ obj.handled_by.email }}{% if obj.closed_at %}, {{ obj.closed_at|date:"j M Y" }}{% endif %}){% endif %}</td></tr>
+    {% if obj.resolution %}<tr><th>Answer</th><td style="white-space:pre-wrap">{{ obj.resolution }}</td></tr>{% endif %}
+  </table>
+  {% if obj.student %}<p>
+    <a class="btn btn-outline-primary" href="{% url 'privacy_export' obj.student.pk %}" id="export-link">Download a copy of this student's data (Excel)</a>
+    {% if erasable %}<a class="btn btn-outline-danger" href="{% url 'privacy_erase' obj.student.pk %}?request={{ obj.pk }}" id="erase-link">Erase this student's personal data</a>{% endif %}
+    <a class="btn btn-link" href="{% url 'student_detail' obj.student.pk %}">Student 360</a></p>{% endif %}
+  {% if obj.is_open %}
+  <h5 class="mt-3">Answer</h5>
+  <form method="post" novalidate>{% csrf_token %}{% include 'privacy/_fields.html' %}<button class="btn btn-primary">Save</button></form>
+  {% endif %}
+  <a class="btn btn-secondary mt-3" href="{% url 'privacy_home' %}">Back</a>
+</div></div></div></section>
+{% endblock content %}

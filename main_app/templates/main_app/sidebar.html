@@ -89,6 +89,11 @@
             </a>
         </div>
 
+        <div class="nav-item">
+            {% url 'privacy_home' as privacy_home %}
+            <a href="{{ privacy_home }}" class="nav-link {% if '/privacy/' in request.path %}active{% endif %}"><i class="nav-icon fas fa-user-shield"></i><span class="nav-text">Privacy requests</span></a>
+        </div>
+
         <h6 class="nav-section-title">User Management</h6>
         
         <div class="nav-item">
@@ -311,6 +316,10 @@
                 <i class="nav-icon fas fa-id-card"></i>
                 <span class="nav-text">My 360 profile</span>
             </a>
+        </div>
+        <div class="nav-item">
+            {% url 'privacy_me' as privacy_me %}
+            <a href="{{ privacy_me }}" class="nav-link {% if privacy_me == request.path %}active{% endif %}"><i class="nav-icon fas fa-user-shield"></i><span class="nav-text">My data and privacy</span></a>
         </div>
         <div class="nav-item">
             {% url 'student_view_attendance' as student_view_attendance %}

@@ -1,0 +1,25 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+<div class="card"><div class="card-body">
+  <p>Students and parents may ask for a copy of their data, a correction, erasure, or raise a grievance (DPDP Act, 2023).
+     Answer each within <strong>{{ settings.response_days }} days</strong>.
+     {% if overdue %}<span class="badge badge-danger" id="overdue-count">{{ overdue }} overdue</span>{% endif %}</p>
+  <p>Grievance officer: {% if settings.officer_name %}<strong>{{ settings.officer_name }}</strong>, {{ settings.officer_email }} {{ settings.officer_phone }}{% else %}<span class="text-danger">not set yet</span>{% endif %}
+     &middot; <a href="{% url 'privacy_settings' %}">Change</a> &middot; <a href="{% url 'privacy_notice' %}" target="_blank" rel="noopener">Public privacy notice</a></p>
+  <a class="btn btn-primary" href="{% url 'privacy_request_new' %}">Record a request</a>
+  <span class="text-muted ml-2">A copy of any student's data and erasure are on each request, or from Student 360.</span>
+</div></div>
+<div class="card"><div class="card-body">
+  <h5>Requests {% if show_all %}(all){% else %}(open, and closed in the last 90 days) <a class="small" href="?all=1">show all</a>{% endif %}</h5>
+  <table class="table table-sm table-bordered" id="requests"><thead class="thead-light"><tr><th>#</th><th>Received</th><th>Kind</th><th>Student</th><th>By</th><th>Answer by</th><th>Status</th></tr></thead><tbody>
+  {% for r in rows %}<tr data-request="{{ r.pk }}"{% if r.overdue %} class="table-danger"{% endif %}>
+    <td><a href="{% url 'privacy_request' r.pk %}">{{ r.pk }}</a></td><td>{{ r.received_on|date:"j M Y" }}</td><td>{{ r.get_kind_display }}</td>
+    <td>{% if r.student %}{{ r.student }}{% else %}-{% endif %}</td><td>{{ r.requester_name }} ({{ r.get_relation_display }}, {{ r.get_channel_display }})</td>
+    <td>{{ r.due_on|date:"j M Y" }}{% if r.overdue %} <strong>overdue</strong>{% endif %}</td><td>{{ r.get_status_display }}</td></tr>
+  {% empty %}<tr><td colspan="7">No requests.</td></tr>{% endfor %}</tbody></table>
+  <p class="text-muted small">Students erased so far: {{ erasures }}.</p>
+</div></div>
+</div></section>
+{% endblock content %}
