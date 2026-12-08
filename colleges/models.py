@@ -11,6 +11,15 @@ class College(TenantMixin):
     paused_reason = models.CharField(max_length=300, blank=True)
     paused_at = models.DateTimeField(null=True, blank=True)
     onboarded_by = models.CharField(max_length=254, blank=True)  # the platform admin's e-mail
+    # The subscription (docs/INVITATIONS_ACCEPTANCE.md, V7): set by our platform admin only.
+    PILOT, ANNUAL = 'pilot', 'annual'
+    PLANS = [(PILOT, 'Pilot'), (ANNUAL, 'Annual')]
+    plan = models.CharField(max_length=10, choices=PLANS, default=PILOT)
+    student_cap = models.PositiveIntegerField(null=True, blank=True)  # active students allowed; empty = no cap
+
+    def students_left(self, active_students):
+        """How many more students may be added (None = no cap)."""
+        return None if self.student_cap is None else max(0, self.student_cap - active_students)
 
     # Create the schema (and run tenant migrations) when the row is first saved.
     auto_create_schema = True

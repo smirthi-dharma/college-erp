@@ -17,6 +17,9 @@ class OnboardForm(forms.Form):
     first_name = forms.CharField(label="First admin's first name", max_length=150)
     last_name = forms.CharField(label="First admin's last name", max_length=150)
     email = forms.EmailField(label="First admin's e-mail")
+    plan = forms.ChoiceField(choices=College.PLANS, initial=College.PILOT, required=False)
+    student_cap = forms.IntegerField(label='Student cap', min_value=1, max_value=200000, required=False,
+                                     help_text='Active students allowed by the subscription. Empty: no cap.')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -30,6 +33,11 @@ class OnboardForm(forms.Form):
         return data
 
 
+class PlanForm(forms.Form):
+    plan = forms.ChoiceField(choices=College.PLANS)
+    student_cap = forms.IntegerField(min_value=1, max_value=200000, required=False)
+
+
 class PauseForm(forms.Form):
     reason = forms.CharField(max_length=300)
 
@@ -38,16 +46,25 @@ def _context(site, request, title, **extra):
     return dict(site.each_context(request), title=title, **extra)
 
 
+def _active_students(college):
+    from django_tenants.utils import tenant_context
+
+    from main_app.models import CustomUser
+    with tenant_context(college):
+        return CustomUser.objects.filter(user_type=CustomUser.STUDENT, is_active=True).count()
+
+
 def colleges(site, request):
-    rows = [(c, c.get_primary_domain()) for c in College.objects.exclude(schema_name='public').order_by('name')]
-    return TemplateResponse(request, 'platform/colleges.html', _context(site, request, 'Colleges', rows=rows, pause_form=PauseForm()))
+    rows = [(c, c.get_primary_domain(), _active_students(c)) for c in College.objects.exclude(schema_name='public').order_by('name')]
+    return TemplateResponse(request, 'platform/colleges.html', _context(site, request, 'Colleges', rows=rows, pause_form=PauseForm(), plans=College.PLANS))
 
 
 def onboard(site, request):
     form = OnboardForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         d = form.cleaned_data
-        college, url = onboarding.create(request, d['name'], d['code'].strip(), d['first_name'], d['last_name'], d['email'])
+        college, url = onboarding.create(request, d['name'], d['code'].strip(), d['first_name'], d['last_name'], d['email'],
+                                         d['plan'] or College.PILOT, d['student_cap'])
         return TemplateResponse(request, 'platform/onboarded.html', _context(site, request, 'College created', college=college,
                                                                              domain=college.get_primary_domain(), url=url,
                                                                              email=d['email'].strip().lower()))
@@ -88,4 +105,16 @@ def resume(site, request, pk):
     college = get_object_or_404(College.objects.exclude(schema_name='public'), pk=pk)
     onboarding.resume(request, college)
     messages.success(request, '%s is active again.' % college.name)
+    return redirect('admin:platform_colleges')
+
+
+def set_plan(site, request, pk):
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+    college = get_object_or_404(College.objects.exclude(schema_name='public'), pk=pk)
+    form = PlanForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, 'Choose a plan; the cap must be a whole number from 1, or empty.')
+    elif onboarding.set_plan(request, college, form.cleaned_data['plan'], form.cleaned_data['student_cap']):
+        messages.success(request, '%s: plan and student cap saved.' % college.name)
     return redirect('admin:platform_colleges')

@@ -18,6 +18,7 @@ def steps():
     from attendance.models import AttendanceRule
     from fees import razorpay
     from fees.models import FeeStructure
+    from invitations.models import Invitation
     from main_app.models import CustomUser, Staff, Student
     from messaging.models import DigestSettings
     from obe.models import CourseOutcome
@@ -44,6 +45,8 @@ def steps():
              required=False),
         Step('WhatsApp to parents', 'Turn on the daily absence message (try a dry run first).', reverse('messaging_settings'),
              DigestSettings.objects.filter(enabled=True).exists(), required=False),
+        Step('Login invitations', 'E-mail imported staff and students a link to choose their password.', reverse('invitations_home'),
+             Invitation.objects.exists(), required=False),
         Step('Privacy contact', 'Name the grievance officer shown on the privacy notice (DPDP Act).', reverse('privacy_settings'),
              PrivacySettings.objects.exclude(officer_name='').exists(), required=False),
         Step('Course outcomes', 'COs and the CO-PO map for each subject, for accreditation.', reverse('obe_home'),

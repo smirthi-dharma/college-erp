@@ -69,6 +69,7 @@ Postgres is not in it: that is Supabase.
 | `REDIS_PASSWORD` | a long random string: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`. Used by Redis and by the app; no other setup |
 | `FIELD_ENCRYPTION_KEYS` | one key from `python manage.py new_encryption_key`. **Back it up first** (`docs/KEY_MANAGEMENT.md`) |
 | `COLLEGE_BASE_DOMAIN` | `staging.ourerp.in` on staging, `ourerp.in` live: a college onboarded with code `svce` gets `svce.<this>` (needs the wildcard DNS record) |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | SMTP of a transactional mail service with a verified sending domain (SPF and DKIM records in Cloudflare). Login invitations and password resets go through it |
 | `RAZORPAY_MODE` | `test` on staging (only Razorpay test keys are accepted); `live` on production only |
 | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | from your Meta app (`docs/WHATSAPP_DIGEST_ACCEPTANCE.md`); may stay empty until you test WhatsApp: the digest then fails safely |
 | `SENTRY_DSN` | from a new Sentry project (US or EU is accepted); empty switches error tracking off. `SENTRY_ENVIRONMENT` defaults to `staging`. No personal data is sent (`docs/BACKUPS.md` section 6) |

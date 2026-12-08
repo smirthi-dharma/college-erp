@@ -162,8 +162,12 @@ def management_user_active(request, pk):
 @admin_only
 @require_GET
 def setup_checklist(request):
+    from colleges import caps
+
     from .setup import steps
     rows = steps()
     required = [s for s in rows if s.required]
+    used, cap = caps.usage()
     return render(request, 'dashboard/setup.html', {'steps': rows, 'done': sum(s.done for s in required), 'total': len(required),
+                                                    'used': used, 'cap': cap, 'near_cap': cap is not None and used * 10 >= cap * 9,
                                                     'page_title': 'Setting up your college'})

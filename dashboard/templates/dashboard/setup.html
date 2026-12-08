@@ -3,6 +3,7 @@
 {% block content %}
 <section class="content"><div class="container-fluid"><div class="card"><div class="card-body">
   <p><strong>{{ done }} of {{ total }}</strong> required steps done{% if done == total %}: you are ready to start.{% else %}. Work from the top: later steps need the earlier ones.{% endif %} Each step is ticked by itself when the data is there.</p>
+  <p id="student-count" class="{% if near_cap %}text-danger{% endif %}">Active students: <strong>{{ used }}</strong>{% if cap %} of {{ cap }} allowed by your subscription{% if near_cap %} (nearly full: ask us to raise the cap before the next admission){% endif %}{% endif %}.</p>
   <table class="table table-bordered"><thead class="thead-dark"><tr><th></th><th>Step</th><th>What to do</th><th></th></tr></thead><tbody>
   {% for s in steps %}<tr data-step="{{ forloop.counter }}" data-done="{{ s.done|yesno:'yes,no' }}"><td>{% if s.done %}<i class="fas fa-check-circle text-success" aria-label="done"></i>{% else %}<i class="far fa-circle text-muted" aria-label="not done"></i>{% endif %}</td>
     <td>{{ s.title }}{% if not s.required %} <small class="text-muted">(optional)</small>{% endif %}</td><td>{{ s.detail }}</td>

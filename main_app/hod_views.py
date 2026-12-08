@@ -119,7 +119,11 @@ def add_student(request):
     student_form = StudentForm(request.POST or None, request.FILES or None)
     context = {'form': student_form, 'page_title': 'Add Student'}
     if request.method == 'POST':
-        if student_form.is_valid():
+        from colleges import caps
+        refusal = caps.refusal(1)
+        if refusal:
+            messages.error(request, refusal)
+        elif student_form.is_valid():
             first_name = student_form.cleaned_data.get('first_name')
             last_name = student_form.cleaned_data.get('last_name')
             address = student_form.cleaned_data.get('address')
