@@ -74,6 +74,7 @@ TENANT_APPS = [
     'attendance.apps.AttendanceConfig',
     'student360.apps.Student360Config',
     'messaging.apps.MessagingConfig',
+    'privacy_rights.apps.PrivacyRightsConfig',
     'dashboard.apps.DashboardConfig',  # no models: the principal dashboard and Management users
     'audit_trail',
     'axes',
@@ -82,7 +83,7 @@ TENANT_APPS = [
 ]
 
 # Models of these apps are recorded in the audit log (audit_trail).
-AUDIT_APPS = ['main_app', 'academics', 'bulk_import', 'attendance', 'messaging']
+AUDIT_APPS = ['main_app', 'academics', 'bulk_import', 'attendance', 'messaging', 'privacy_rights']
 
 INSTALLED_APPS = list(SHARED_APPS) + [a for a in TENANT_APPS if a not in SHARED_APPS]
 

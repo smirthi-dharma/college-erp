@@ -78,6 +78,14 @@
             </a>
         </div>
 
+        <div class="nav-item">
+            {% url 'privacy_request_list' as privacy_request_list %}
+            <a href="{{ privacy_request_list }}" class="nav-link {% if '/privacy/requests/' in request.path %}active{% endif %}">
+                <i class="nav-icon fas fa-user-shield"></i>
+                <span class="nav-text">Privacy requests</span>
+            </a>
+        </div>
+
         <h6 class="nav-section-title">User Management</h6>
         
         <div class="nav-item">
@@ -265,6 +273,14 @@
             <a href="{{ student_view_result }}" class="nav-link {% if student_view_result == request.path %}active{% endif %}">
                 <i class="nav-icon fas fa-chart-bar"></i>
                 <span class="nav-text">View Results</span>
+            </a>
+        </div>
+
+        <div class="nav-item">
+            {% url 'privacy_request_list' as privacy_request_list %}
+            <a href="{{ privacy_request_list }}" class="nav-link {% if '/privacy/requests/' in request.path %}active{% endif %}">
+                <i class="nav-icon fas fa-user-shield"></i>
+                <span class="nav-text">Privacy requests</span>
             </a>
         </div>
     {% endif %}
