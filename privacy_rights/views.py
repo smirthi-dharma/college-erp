@@ -1,13 +1,16 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from main_app.access import COLLEGE_ADMIN, STUDENT, role_required
 from main_app.models import Student
 
+from .exports import EXPORT_SCOPE_VERSION, build_student_export
 from .forms import AdminIntakeForm, RequestReviewForm, StudentRequestForm
-from .models import DataRightsRequest
+from .models import DataRightsExportLog, DataRightsRequest
 
 
 def _student_for(user):
@@ -85,3 +88,34 @@ def request_review(request, pk):
         errors = '; '.join(str(error) for error_list in form.errors.values() for error in error_list)
         messages.error(request, 'The review was not saved. %s' % errors)
     return redirect('privacy_request_detail', pk=case.pk)
+
+
+@role_required(COLLEGE_ADMIN, STUDENT, strict=True)
+@require_GET
+def request_export(request, pk):
+    is_admin = request.user.user_type == COLLEGE_ADMIN
+    cases = DataRightsRequest.objects.select_related('student__admin')
+    if not is_admin:
+        cases = cases.filter(student=_student_for(request.user))
+    case = get_object_or_404(cases, pk=pk)
+    if (case.request_type != DataRightsRequest.ACCESS or case.student_id is None
+            or case.identity_status != DataRightsRequest.VERIFIED
+            or case.status == DataRightsRequest.DECLINED):
+        raise PermissionDenied('Only a verified student access request can generate an export.')
+
+    content, digest = build_student_export(case.student)
+    DataRightsExportLog.objects.create(
+        request=case,
+        exported_by_id=request.user.pk,
+        exported_by_email=request.user.email,
+        exported_by_role=request.user.user_type,
+        student_id=case.student_id,
+        content_digest=digest,
+        scope_version=EXPORT_SCOPE_VERSION,
+        generated_at=timezone.now(),
+    )
+    response = HttpResponse(content, content_type='application/json; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="student-data-request-%s.json"' % case.pk
+    response['Cache-Control'] = 'private, no-store, max-age=0'
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
