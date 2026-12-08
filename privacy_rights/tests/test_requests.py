@@ -103,6 +103,8 @@ class CollegeAdminRequestTests(WorldTestCase):
         saved = client.post('/privacy/requests/%s/review/' % case.pk, {
             'identity_status': DataRightsRequest.VERIFIED,
             'status': DataRightsRequest.FULFILLED,
+            'erasure_review_completed': 'on',
+            'erasure_review_notes': 'Checked the approved retention schedule and recorded the applicable basis.',
             'response_summary': 'The request was handled by the college.',
             'internal_notes': 'Verified with the registered guardian.',
         })
