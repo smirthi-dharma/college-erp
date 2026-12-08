@@ -35,13 +35,16 @@ def request_list(request):
 def request_new(request):
     is_admin = request.user.user_type == COLLEGE_ADMIN
     form_class = AdminIntakeForm if is_admin else StudentRequestForm
-    form = form_class(request.POST or None)
+    student = None if is_admin else _student_for(request.user)
+    instance = None if is_admin else DataRightsRequest(
+        student=student, intake_channel=DataRightsRequest.PORTAL, created_by=request.user)
+    form = form_class(request.POST or None, instance=instance)
     if request.method == 'POST' and form.is_valid():
         case = form.save(commit=False)
         if is_admin:
             case.identity_status = DataRightsRequest.PENDING
         else:
-            case.student = _student_for(request.user)
+            case.student = student
             case.intake_channel = DataRightsRequest.PORTAL
         case.created_by = request.user
         case.full_clean()

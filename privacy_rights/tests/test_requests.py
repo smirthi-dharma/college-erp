@@ -159,7 +159,8 @@ class RequestAccessTests(WorldTestCase):
         client = self.client_for(self.college_b, user_b)
         self.assertEqual(client.get('/privacy/requests/%s/' % case.pk).status_code, 404)
         response = client.get('/privacy/requests/')
-        self.assertNotContains(response, '#%s' % case.pk)
+        visible_request_ids = [item.pk for item in response.context['requests']]
+        self.assertNotIn(case.pk, visible_request_ids)
 
     def test_state_changes_are_post_only_and_every_route_has_role_policy(self):
         with tenant_context(self.college_a):
