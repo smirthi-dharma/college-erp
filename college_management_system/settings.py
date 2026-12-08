@@ -212,6 +212,10 @@ EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
 EMAIL_USE_TLS = True
 # DEFAULT_FROM_EMAIL = "School Management System <admin@admin.com>"
 
+# Match the expiry promise in registration/password_reset_email.html. Django's
+# default is three days, which is longer than the message tells users.
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
+
 # STATICFILES_STORAGE was removed in Django 5.1; STORAGES replaces it.
 STORAGES = {
     'default': {'BACKEND': 'django_tenants.files.storage.TenantFileSystemStorage'},
