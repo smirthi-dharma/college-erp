@@ -83,3 +83,51 @@ class DataRightsRequest(models.Model):
             raise ValidationError('A request cannot be linked to both a student and a guardian.')
         if self.pk is None and not (self.student_id or self.guardian_id):
             raise ValidationError('A new request must be linked to a student or guardian.')
+
+
+class ExportLogImmutable(Exception):
+    pass
+
+
+class DataRightsExportLogQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ExportLogImmutable('Data export log entries cannot be modified.')
+
+    def delete(self):
+        raise ExportLogImmutable('Data export log entries cannot be deleted.')
+
+    def bulk_update(self, *args, **kwargs):
+        raise ExportLogImmutable('Data export log entries cannot be modified.')
+
+    def bulk_create(self, *args, **kwargs):
+        raise ExportLogImmutable('Data export log entries must be created individually.')
+
+
+class DataRightsExportLog(models.Model):
+    """Metadata-only record of an export; the personal-data file is generated and discarded in memory."""
+    request = models.ForeignKey(
+        DataRightsRequest, on_delete=models.PROTECT, related_name='export_logs')
+    exported_by_id = models.BigIntegerField(null=True, blank=True)
+    exported_by_email = models.EmailField(blank=True, default='')
+    exported_by_role = models.CharField(max_length=1, blank=True, default='')
+    student_id = models.PositiveBigIntegerField(db_index=True)
+    content_digest = models.CharField(max_length=64)
+    scope_version = models.CharField(max_length=32, default='student-v1')
+    generated_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    objects = DataRightsExportLogQuerySet.as_manager()
+    audit_exempt = True  # this is itself a durable access log, like StudentAccessLog
+
+    class Meta:
+        ordering = ['-generated_at', '-pk']
+
+    def __str__(self):
+        return 'Data export for request #%s' % self.request_id
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise ExportLogImmutable('Data export log entries cannot be modified.')
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ExportLogImmutable('Data export log entries cannot be deleted.')

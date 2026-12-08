@@ -16,6 +16,10 @@
       {% if case.response_summary %}<dt class="col-sm-3">Response</dt><dd class="col-sm-9">{{ case.response_summary|linebreaksbr }}</dd>{% endif %}
       {% if is_college_admin and case.internal_notes %}<dt class="col-sm-3">Internal notes</dt><dd class="col-sm-9">{{ case.internal_notes|linebreaksbr }}</dd>{% endif %}
     </dl>
+    {% if case.request_type == 'access' and case.student_id and case.identity_status == 'verified' and case.status != 'declined' %}
+      <p>The JSON download includes the student's profile, placement, enrolments, attendance, and internal marks. It excludes guardian contact details and records about other students.</p>
+      <a class="btn btn-primary" href="{% url 'privacy_request_export' case.pk %}">Download student data export</a>
+    {% endif %}
   </div></div>
   {% if is_college_admin %}
   <div class="card mt-3"><div class="card-header">Review request</div><div class="card-body">
