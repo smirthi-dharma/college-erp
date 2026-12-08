@@ -12,7 +12,15 @@
       <dt class="col-sm-3">Identity check</dt><dd class="col-sm-9">{{ case.get_identity_status_display }}</dd>
       {% if is_college_admin %}<dt class="col-sm-3">Received through</dt><dd class="col-sm-9">{{ case.get_intake_channel_display }}</dd>{% endif %}
       <dt class="col-sm-3">Received</dt><dd class="col-sm-9">{{ case.submitted_at|date:"Y-m-d H:i" }}</dd>
-      <dt class="col-sm-3">Details</dt><dd class="col-sm-9">{{ case.request_details|linebreaksbr|default:"No additional details provided." }}</dd>
+      {% if case.request_type == 'correction' %}
+        <dt class="col-sm-3">Requested change</dt>
+      {% else %}
+        <dt class="col-sm-3">Details</dt>
+      {% endif %}
+      <dd class="col-sm-9">{{ case.request_details|linebreaksbr|default:"No additional details provided." }}</dd>
+      {% if case.request_type == 'correction' and case.correction_outcome %}
+        <dt class="col-sm-3">Correction outcome</dt><dd class="col-sm-9">{{ case.get_correction_outcome_display }}</dd>
+      {% endif %}
       {% if case.response_summary %}<dt class="col-sm-3">Response</dt><dd class="col-sm-9">{{ case.response_summary|linebreaksbr }}</dd>{% endif %}
       {% if is_college_admin and case.internal_notes %}<dt class="col-sm-3">Internal notes</dt><dd class="col-sm-9">{{ case.internal_notes|linebreaksbr }}</dd>{% endif %}
     </dl>
@@ -23,7 +31,7 @@
   </div></div>
   {% if is_college_admin %}
   <div class="card mt-3"><div class="card-header">Review request</div><div class="card-body">
-    <p>Confirm the requester's identity before sharing information or acting on an erasure request. Check applicable retention duties with the college's privacy contact.</p>
+    <p>Confirm the requester's identity before sharing information or acting on an erasure request. Check applicable retention duties with the college's privacy contact. A correction outcome records the review result and does not change student records.</p>
     <form method="post" action="{% url 'privacy_request_review' case.pk %}">{% csrf_token %}{{ review_form.as_p }}
       <button class="btn btn-primary" type="submit">Save review</button>
     </form>

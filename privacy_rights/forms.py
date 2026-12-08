@@ -67,15 +67,27 @@ class AdminIntakeForm(StudentRequestForm):
 class RequestReviewForm(RequestFormBase):
     class Meta:
         model = DataRightsRequest
-        fields = ['identity_status', 'status', 'response_summary', 'internal_notes']
+        fields = [
+            'identity_status', 'status', 'correction_outcome', 'response_summary', 'internal_notes',
+        ]
         widgets = {
+            'correction_outcome': forms.Select(),
             'response_summary': forms.Textarea(attrs={'rows': 4, 'maxlength': 2000}),
             'internal_notes': forms.Textarea(attrs={'rows': 4, 'maxlength': 2000}),
         }
         labels = {
+            'correction_outcome': 'Correction outcome',
             'response_summary': 'Response visible to the student or guardian',
             'internal_notes': 'Internal notes (college admin only)',
         }
+        help_texts = {
+            'correction_outcome': 'Records the review result only; this workflow does not change student records.',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.request_type != DataRightsRequest.CORRECTION:
+            self.fields.pop('correction_outcome')
 
     def clean_response_summary(self):
         value = (self.cleaned_data.get('response_summary') or '').strip()
@@ -91,9 +103,26 @@ class RequestReviewForm(RequestFormBase):
 
     def clean(self):
         cleaned = super().clean()
-        if cleaned.get('status') in (DataRightsRequest.FULFILLED, DataRightsRequest.DECLINED):
+        status = cleaned.get('status')
+        if status in (DataRightsRequest.FULFILLED, DataRightsRequest.DECLINED):
             if not (cleaned.get('response_summary') or '').strip():
                 self.add_error('response_summary', 'Add a response before closing a request.')
             if cleaned.get('identity_status') != DataRightsRequest.VERIFIED:
                 self.add_error('identity_status', "Verify the requester's identity before closing a request.")
+        if self.instance.request_type == DataRightsRequest.CORRECTION:
+            outcome = cleaned.get('correction_outcome')
+            if status == DataRightsRequest.FULFILLED and outcome not in (
+                    DataRightsRequest.CORRECTION_APPLIED,
+                    DataRightsRequest.CORRECTION_ALREADY_CORRECT):
+                self.add_error(
+                    'correction_outcome',
+                    'Record whether the correction was applied or the existing record was correct.',
+                )
+            elif status == DataRightsRequest.DECLINED and outcome != DataRightsRequest.CORRECTION_NOT_APPLIED:
+                self.add_error('correction_outcome', 'Record that the requested correction was not applied.')
+            elif status not in (DataRightsRequest.FULFILLED, DataRightsRequest.DECLINED) and outcome:
+                self.add_error(
+                    'correction_outcome',
+                    'Record a correction outcome when completing or declining the request.',
+                )
         return cleaned
