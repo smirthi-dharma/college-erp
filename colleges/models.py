@@ -7,7 +7,10 @@ class College(TenantMixin):
 
     name = models.CharField(max_length=200)
     created_on = models.DateField(auto_now_add=True)
-    is_active = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True)  # False = paused: every page of the college answers 503 (webhooks still work)
+    paused_reason = models.CharField(max_length=300, blank=True)
+    paused_at = models.DateTimeField(null=True, blank=True)
+    onboarded_by = models.CharField(max_length=254, blank=True)  # the platform admin's e-mail
 
     # Create the schema (and run tenant migrations) when the row is first saved.
     auto_create_schema = True

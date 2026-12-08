@@ -1,0 +1,10 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Creates the college's own database, its web address and its first college admin. It takes up to a minute: press the button once.
+We never choose the admin's password: you get a one-time link to send them.</p>
+<form method="post" novalidate>{% csrf_token %}
+  {{ form.non_field_errors }}
+  <fieldset class="module aligned">{% for field in form %}<div class="form-row">{{ field.errors }}{{ field.label_tag }} {{ field }}{% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}</div>{% endfor %}</fieldset>
+  <div class="submit-row"><input type="submit" class="default" value="Create the college"> <a href="{% url 'admin:platform_colleges' %}">Cancel</a></div>
+</form>
+{% endblock %}

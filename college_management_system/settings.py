@@ -96,6 +96,7 @@ DATABASE_ROUTERS = ('django_tenants.routers.TenantSyncRouter',)
 MIDDLEWARE = [
     'main_app.health.HealthCheckMiddleware',  # first: /healthz needs no host, tenant, login or HTTPS
     'django_tenants.middleware.main.TenantMainMiddleware',
+    'main_app.middleware.PausedCollegeMiddleware',  # right after the college is known: a paused college serves nothing
     'django.middleware.security.SecurityMiddleware',
     'main_app.middleware.SecurityHeadersMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -328,3 +329,6 @@ CELERY_BEAT_SCHEDULE = {
 from college_management_system.observability import init_sentry  # noqa: E402
 
 init_sentry()
+
+# Onboarding (docs/ONBOARDING_ACCEPTANCE.md, N3): a new college gets the address <code>.<COLLEGE_BASE_DOMAIN>.
+COLLEGE_BASE_DOMAIN = (os.environ.get('COLLEGE_BASE_DOMAIN') or 'localhost').strip().lower().strip('.')

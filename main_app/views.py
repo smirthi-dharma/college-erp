@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from .access import ALL_ROLES, COLLEGE_ADMIN, home_url_for, offering_for_user, public_view, role_required
@@ -97,3 +98,30 @@ def get_attendance(request):
 
 
 
+
+
+@public_view
+@never_cache
+def set_password(request, uidb64, token):
+    """The one-time link from onboarding (docs/ONBOARDING_ACCEPTANCE.md, N4): the token is the key. Valid for
+    PASSWORD_RESET_TIMEOUT (3 days) and spent once the password changes. Only users of this college exist here."""
+    from django.contrib.auth.forms import SetPasswordForm
+    from django.contrib.auth.tokens import default_token_generator
+    from django.utils.encoding import force_str
+    from django.utils.http import urlsafe_base64_decode
+
+    from .models import CustomUser
+    try:
+        user = CustomUser.objects.get(pk=int(force_str(urlsafe_base64_decode(uidb64))), is_active=True)
+    except (ValueError, TypeError, OverflowError, CustomUser.DoesNotExist):
+        user = None
+    if user is None or not default_token_generator.check_token(user, token):
+        return render(request, 'main_app/set_password.html', {'invalid': True}, status=400)
+    form = SetPasswordForm(user, request.POST or None)
+    for field in form.fields.values():
+        field.widget.attrs['class'] = 'form-control'
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Password set. Log in with your e-mail and the new password.')
+        return redirect('login_page')
+    return render(request, 'main_app/set_password.html', {'form': form, 'email': user.email})

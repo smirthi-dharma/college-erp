@@ -1,0 +1,8 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>{% if again %}A new link for{% else %}Created{% endif %} <strong>{{ college.name }}</strong> at <strong>{{ domain.domain }}</strong>.</p>
+<p>Send this one-time link to <strong>{{ email }}</strong> (WhatsApp or e-mail). It works once and expires in 3 days; it is not shown again:</p>
+<p><input type="text" readonly value="{{ url }}" size="110" id="set-password-link" aria-label="Set-password link"></p>
+<p>After they set their password they log in at the address above and see the setup checklist.</p>
+<p><a href="{% url 'admin:platform_colleges' %}">All colleges</a></p>
+{% endblock %}

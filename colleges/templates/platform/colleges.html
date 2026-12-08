@@ -1,0 +1,11 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p><a class="button" href="{% url 'admin:platform_onboard' %}">Onboard a college</a></p>
+<table><thead><tr><th>College</th><th>Address</th><th>Code</th><th>Since</th><th>By</th><th>Status</th><th></th></tr></thead><tbody>
+{% for c, d in rows %}<tr><td>{{ c.name }}</td><td>{{ d.domain }}</td><td>{{ c.schema_name }}</td><td>{{ c.created_on }}</td><td>{{ c.onboarded_by }}</td>
+  <td>{% if c.is_active %}Active{% else %}<strong>Paused</strong> {{ c.paused_at|date:"j M Y" }}: {{ c.paused_reason }}{% endif %}</td>
+  <td><form method="post" action="{% url 'admin:platform_new_link' c.pk %}" style="display:inline">{% csrf_token %}<input type="submit" value="New set-password link"></form>
+  {% if c.is_active %}<form method="post" action="{% url 'admin:platform_pause' c.pk %}" style="display:inline">{% csrf_token %}<input type="text" name="reason" placeholder="Reason to pause" maxlength="300" required> <input type="submit" value="Pause"></form>
+  {% else %}<form method="post" action="{% url 'admin:platform_resume' c.pk %}" style="display:inline">{% csrf_token %}<input type="submit" value="Resume"></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7">No colleges yet.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}
