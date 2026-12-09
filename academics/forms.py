@@ -17,9 +17,19 @@ def build_form(model, widgets=None):
     return modelform_factory(model, form=base, fields='__all__', widgets=widgets or {})
 
 
+class DepartmentForm(build_form(models.Department)):
+    """The head is chosen from active teachers only (docs/HOD_ACCEPTANCE.md, H1)."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from main_app.models import CustomUser, Staff
+        self.fields['head'].queryset = Staff.objects.filter(admin__is_active=True, admin__user_type=CustomUser.STAFF) \
+            .select_related('admin').order_by('admin__first_name', 'admin__last_name')
+        self.fields['head'].help_text = 'A teacher. They keep their own classes and also get the department pages.'
+
+
 DATE = {'type': 'date'}
 FORMS = {
-    'departments': build_form(models.Department),
+    'departments': DepartmentForm,
     'programmes': build_form(models.Programme),
     'regulations': build_form(models.Regulation, {'effective_from': DateInput(attrs=DATE)}),
     'batches': build_form(models.Batch),

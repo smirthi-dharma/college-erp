@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 
+from academics import hod
 from academics.models import Enrolment
 from attendance.services import CONDONED, OK, SHORTAGE, WARNING, summarize
 from audit_trail.models import AuditLog
@@ -25,6 +26,9 @@ def visible_students(user):
         if staff is None:
             return Student.objects.none()
         ids = Enrolment.objects.filter(offering__faculty=staff, status=Enrolment.ACTIVE).values('student_id')
+        department = hod.department_of(user)  # a head also sees every student of their department (teacher's view)
+        if department is not None:
+            return Student.objects.filter(Q(pk__in=ids) | Q(section__batch__programme__department=department))
         return Student.objects.filter(pk__in=ids)
     return Student.objects.none()
 

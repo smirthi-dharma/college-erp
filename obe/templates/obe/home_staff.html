@@ -7,5 +7,22 @@
   {% for o in offerings %}<tr><td>{{ o.subject.code }} {{ o.subject.name }}</td><td>{{ o.section }}</td><td>{{ o.term }}</td><td>{{ o.n }}</td>
     <td><a class="btn btn-info btn-sm" href="{% url 'obe_offering' o.pk %}">Open</a> <a class="btn btn-outline-secondary btn-sm" href="{% url 'obe_subject' o.subject_id %}">COs</a></td></tr>
   {% empty %}<tr><td colspan="5">You teach no subjects yet.</td></tr>{% endfor %}</tbody></table>
-</div></div></div></section>
+</div></div>
+{% if department %}
+<div class="card" id="department-co-po"><div class="card-header"><h3 class="card-title">{{ department.name }}: head of department</h3></div><div class="card-body">
+  <h5>Subjects: COs and CO-PO map (you can edit)</h5>
+  <table class="table table-bordered table-sm"><thead><tr><th>Programme</th><th>Subject</th><th>COs</th><th></th></tr></thead><tbody>
+  {% for s in dept_subjects %}<tr data-subject="{{ s.pk }}"><td>{{ s.programme.code }}</td><td>{{ s.code }} {{ s.name }}</td><td>{{ s.n }}</td>
+    <td><a class="btn btn-outline-secondary btn-sm" href="{% url 'obe_subject' s.pk %}">COs and map</a></td></tr>
+  {% empty %}<tr><td colspan="4">No subjects in this department yet.</td></tr>{% endfor %}</tbody></table>
+  <h5>Other teachers' classes (read only)</h5>
+  <table class="table table-bordered table-sm"><thead><tr><th>Subject</th><th>Section</th><th>Term</th><th>Teacher</th><th>Assessments</th><th></th></tr></thead><tbody>
+  {% for o in dept_offerings %}<tr data-offering="{{ o.pk }}"><td>{{ o.subject.code }} {{ o.subject.name }}</td><td>{{ o.section }}</td><td>{{ o.term }}</td>
+    <td>{{ o.faculty.admin.get_full_name }}</td><td>{{ o.n }}</td><td><a class="btn btn-info btn-sm" href="{% url 'obe_offering' o.pk %}">Attainment</a></td></tr>
+  {% empty %}<tr><td colspan="6">No other classes.</td></tr>{% endfor %}</tbody></table>
+  <h5>Batches: PO attainment</h5>
+  <ul>{% for b in dept_batches %}<li data-batch="{{ b.pk }}"><a href="{% url 'obe_batch' b.pk %}">{{ b }}</a></li>{% empty %}<li>No batches yet.</li>{% endfor %}</ul>
+</div></div>
+{% endif %}
+</div></section>
 {% endblock content %}

@@ -1,0 +1,29 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+<div class="card"><div class="card-body">
+  <p>{{ department.name }} &middot; {% if term %}{{ term.name }}{% else %}no current term{% endif %} &middot; today {{ today|date:"j M Y" }}</p>
+  <p id="summary">
+    <a href="{% url 'shortage_report' %}?only=shortage"><strong>{{ shortage_total }}</strong> student{{ shortage_total|pluralize }} in shortage</a>
+    &middot; <a href="{% url 'onduty_review' %}"><strong>{{ onduty }}</strong> on-duty mark{{ onduty|pluralize }} to review</a>
+    &middot; <a href="{% url 'student_list' %}">Students</a> &middot; <a href="{% url 'obe_home' %}">CO-PO</a></p>
+</div></div>
+<div class="card"><div class="card-body table-responsive">
+  <h5>Today by section</h5>
+  <table class="table table-sm table-bordered" id="sections"><thead class="thead-light"><tr><th>Section</th><th>Students</th><th>Classes marked today</th><th>Not marked yet</th><th>Shortage</th><th>Warning</th></tr></thead><tbody>
+  {% for r in rows %}<tr data-section="{{ r.section.pk }}"><td>{{ r.section }}</td><td>{{ r.students }}</td><td>{{ r.marked }} of {{ r.classes }}</td>
+    <td>{% for o in r.not_marked %}{{ o.subject.code }} ({{ o.faculty }}){% if not forloop.last %}, {% endif %}{% empty %}-{% endfor %}</td>
+    <td>{{ r.shortage }}</td><td>{{ r.warning }}</td></tr>
+  {% empty %}<tr><td colspan="6">No classes this term.</td></tr>{% endfor %}</tbody></table>
+  <p class="text-muted small">"Not marked yet" lists every class of the section without attendance today; there is no timetable yet, so a class that does not meet today also shows here.</p>
+</div></div>
+<div class="card"><div class="card-body table-responsive">
+  <h5>Classes and CO-PO</h5>
+  <table class="table table-sm table-bordered" id="classes"><thead class="thead-light"><tr><th>Subject</th><th>Section</th><th>Teacher</th><th>COs</th><th>Assessments</th><th></th></tr></thead><tbody>
+  {% for o in offerings %}<tr data-offering="{{ o.pk }}"><td>{{ o.subject.code }} {{ o.subject.name }}</td><td>{{ o.section }}</td><td>{{ o.faculty }}</td><td>{{ o.cos_n }}</td><td>{{ o.assessments_n }}</td>
+    <td><a href="{% url 'obe_subject' o.subject_id %}">COs and map</a> &middot; <a href="{% url 'obe_offering' o.pk %}">Attainment</a></td></tr>
+  {% empty %}<tr><td colspan="6">No classes this term.</td></tr>{% endfor %}</tbody></table>
+</div></div>
+</div></section>
+{% endblock content %}

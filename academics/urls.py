@@ -1,9 +1,10 @@
 from django.urls import path
 
-from . import views
+from . import hod_views, views
 
 urlpatterns = [
     path('structure/', views.academics_home, name='academics_home'),
+    path('department/', hod_views.department_home, name='department_home'),
     path('structure/offerings/<int:pk>/enrolments/', views.offering_enrolments, name='offering_enrolments'),
     path('structure/offerings/<int:pk>/enrol/', views.offering_enrol, name='offering_enrol'),
     path('structure/offerings/<int:pk>/withdraw/<int:enrolment_id>/', views.offering_withdraw, name='offering_withdraw'),
