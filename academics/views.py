@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 # key -> (model, page title, list columns as (header, attribute path))
 REGISTRY = {
-    'departments': (models.Department, 'Departments', [('Name', 'name'), ('Code', 'code')]),
+    'departments': (models.Department, 'Departments', [('Name', 'name'), ('Code', 'code'), ('Head', 'head')]),
     'programmes': (models.Programme, 'Programmes', [('Name', 'name'), ('Code', 'code'), ('Department', 'department'), ('Semesters', 'duration_semesters')]),
     'regulations': (models.Regulation, 'Regulations', [('Programme', 'programme'), ('Name', 'name'), ('Effective from', 'effective_from')]),
     'batches': (models.Batch, 'Batches', [('Programme', 'programme'), ('Regulation', 'regulation'), ('Start year', 'start_year')]),

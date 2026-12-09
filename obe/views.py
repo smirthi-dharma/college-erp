@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 from openpyxl import Workbook
 
+from academics import hod
 from academics.models import Batch, Programme, Regulation, Subject, SubjectOffering
 from audit_trail.export import log_export
 from bulk_import.services import safe_cell
@@ -41,26 +42,39 @@ from .models import (
 admin_only = role_required(COLLEGE_ADMIN, strict=True)
 teachers = role_required(COLLEGE_ADMIN, STAFF, strict=True)
 readers = role_required(COLLEGE_ADMIN, STAFF, MANAGEMENT, strict=True)
-admin_or_management = role_required(COLLEGE_ADMIN, MANAGEMENT, strict=True)
 XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 
-def _offering(request, pk):
-    """Admin and Management: any offering. A teacher: only their own (403 otherwise)."""
+def _own(request, offering):
+    return offering.faculty.admin_id == request.user.pk
+
+
+def _in_my_department(request, programme_id):
+    department = hod.department_of(request.user)
+    return department is not None and Programme.objects.filter(pk=programme_id, department=department).exists()
+
+
+def _offering(request, pk, write=False):
+    """Admin and Management: any offering. A teacher: their own. A head of department may also read (never write) the
+    department's offerings taught by others (docs/HOD_ACCEPTANCE.md, H7)."""
     offering = get_object_or_404(SubjectOffering.objects.select_related('subject__programme', 'section__batch', 'term', 'faculty__admin'), pk=pk)
-    if request.user.user_type == STAFF and offering.faculty.admin_id != request.user.pk:
-        raise PermissionDenied('This offering is taught by another teacher.')
+    if request.user.user_type == STAFF and not _own(request, offering):
+        if write or not _in_my_department(request, offering.section.batch.programme_id):
+            raise PermissionDenied('This offering is taught by another teacher.')
     return offering
 
 
 def _assessment(request, pk):
+    """Assessment pages change questions, marks or the lock: only the offering's own teacher (or the college admin)."""
     assessment = get_object_or_404(Assessment.objects.select_related('offering'), pk=pk)
-    _offering(request, assessment.offering_id)
+    _offering(request, assessment.offering_id, write=True)
     return assessment
 
 
-def _can_edit_subject(request):
-    return request.user.user_type == COLLEGE_ADMIN
+def _can_edit_subject(request, subject):
+    if request.user.user_type == COLLEGE_ADMIN:
+        return True
+    return request.user.user_type == STAFF and _in_my_department(request, subject.programme_id)
 
 
 # --- overview ----------------------------------------------------------------------------------------------------------
@@ -70,8 +84,17 @@ def _can_edit_subject(request):
 def obe_home(request):
     offerings = SubjectOffering.objects.select_related('subject', 'section__batch', 'term').annotate(n=Count('assessments'))
     if request.user.user_type == STAFF:
-        return render(request, 'obe/home_staff.html', {'offerings': offerings.filter(faculty__admin=request.user),
-                                                       'page_title': 'CO-PO attainment'})
+        department = hod.department_of(request.user)
+        context = {'offerings': offerings.filter(faculty__admin=request.user), 'page_title': 'CO-PO attainment'}
+        if department is not None:
+            context.update({
+                'department': department,
+                'dept_offerings': offerings.filter(section__batch__programme__department=department).exclude(faculty__admin=request.user)
+                .select_related('faculty__admin').order_by('subject__code'),
+                'dept_subjects': hod.subjects(department).select_related('programme').annotate(n=Count('course_outcomes'))
+                .order_by('programme__code', 'semester', 'code'),
+                'dept_batches': hod.batches(department).select_related('programme').order_by('programme__code', '-start_year')})
+        return render(request, 'obe/home_staff.html', context)
     regulations = [(r, rule_for(r.pk), REFERENCE['po_sets'][po_set_for(r.pk)]['framework']) for r in Regulation.objects.select_related('programme')]
     subjects = Subject.objects.select_related('programme').annotate(n=Count('course_outcomes')).order_by('programme__code', 'semester', 'code')
     return render(request, 'obe/home.html', {
@@ -143,15 +166,16 @@ def obe_pso_delete(request, pk):
 @readers
 def obe_subject(request, subject_id):
     subject = get_object_or_404(Subject.objects.select_related('programme', 'regulation'), pk=subject_id)
-    if request.user.user_type == STAFF and not SubjectOffering.objects.filter(subject=subject, faculty__admin=request.user).exists():
+    editable = _can_edit_subject(request, subject)
+    if request.user.user_type == STAFF and not editable \
+            and not SubjectOffering.objects.filter(subject=subject, faculty__admin=request.user).exists():
         raise PermissionDenied('You do not teach this subject.')
-    editable = _can_edit_subject(request)
     cos = list(CourseOutcome.objects.filter(subject=subject))
     outcomes = list(outcomes_for(subject.programme_id, subject.regulation_id))
     form = COForm(request.POST or None, prefix='co') if editable else None
     if request.method == 'POST':
         if not editable:
-            raise PermissionDenied('Only the college admin edits COs and the CO-PO map.')
+            raise PermissionDenied('Only the college admin or the head of department edits COs and the CO-PO map.')
         if 'save_map' in request.POST:
             return _save_map(request, subject, cos, outcomes)
         if form.is_valid():
@@ -208,10 +232,12 @@ def _save_map(request, subject, cos, outcomes):
     return redirect('obe_subject', subject_id=subject.pk)
 
 
-@admin_only
+@teachers
 @require_POST
 def obe_co_delete(request, pk):
-    co = get_object_or_404(CourseOutcome, pk=pk)
+    co = get_object_or_404(CourseOutcome.objects.select_related('subject'), pk=pk)
+    if not _can_edit_subject(request, co.subject):
+        raise PermissionDenied('Only the college admin or the head of department removes COs.')
     try:
         co.delete()
         messages.success(request, 'CO removed.')
@@ -233,14 +259,14 @@ def obe_offering(request, offering_id):
     matrix = [(co, [data['mapping'].get((co.pk, o.pk)) for o in data['outcomes']]) for co in data['cos']]
     return render(request, 'obe/offering.html', {
         'offering': offering, 'data': data, 'assessments': assessments, 'co_rows': co_rows, 'po_row': po_row, 'matrix': matrix,
-        'can_write': request.user.user_type != MANAGEMENT, 'snapshots': offering.attainment_snapshots.select_related('created_by')[:10],
+        'can_write': request.user.user_type == COLLEGE_ADMIN or (request.user.user_type == STAFF and _own(request, offering)), 'snapshots': offering.attainment_snapshots.select_related('created_by')[:10],
         'page_title': 'CO-PO: %s %s' % (offering.subject.code, offering.section)})
 
 
 @teachers
 @require_POST
 def obe_snapshot(request, offering_id):
-    offering = _offering(request, offering_id)
+    offering = _offering(request, offering_id, write=True)
     snap = services.save_snapshot(offering, request.user)
     messages.success(request, 'Snapshot saved (rule v%s).' % snap.rule_version)
     return redirect('obe_offering', offering_id=offering.pk)
@@ -275,7 +301,7 @@ def obe_offering_export(request, offering_id):
 
 @teachers
 def obe_assessment_new(request, offering_id):
-    offering = _offering(request, offering_id)
+    offering = _offering(request, offering_id, write=True)
     form = AssessmentForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         if offering.assessments.filter(name__iexact=form.cleaned_data['name']).exists():
@@ -419,10 +445,18 @@ def obe_unlock(request, pk):
 
 # --- batch (programme) attainment -------------------------------------------------------------------------------------
 
-@admin_or_management
+def _batch(request, batch_id):
+    """Admin and Management: any batch. A head of department: the department's batches only."""
+    batch = get_object_or_404(Batch.objects.select_related('programme', 'regulation'), pk=batch_id)
+    if request.user.user_type == STAFF and not _in_my_department(request, batch.programme_id):
+        raise PermissionDenied('Batch attainment is for the college admin, Management and the head of department.')
+    return batch
+
+
+@readers
 @require_GET
 def obe_batch(request, batch_id):
-    batch = get_object_or_404(Batch.objects.select_related('programme', 'regulation'), pk=batch_id)
+    batch = _batch(request, batch_id)
     data = services.batch_attainment(batch)
     rows = [(offering, [values.get(o.pk) for o in data['outcomes']]) for offering, values in data['rows']]
     direct = [(o, data['direct'].get(o.pk)) for o in data['outcomes']]
@@ -430,10 +464,10 @@ def obe_batch(request, batch_id):
                                               'page_title': 'PO attainment: %s' % batch})
 
 
-@admin_or_management
+@readers
 @require_GET
 def obe_batch_export(request, batch_id):
-    batch = get_object_or_404(Batch.objects.select_related('programme', 'regulation'), pk=batch_id)
+    batch = _batch(request, batch_id)
     data = services.batch_attainment(batch)
     wb = Workbook()
     ws = wb.active

@@ -57,7 +57,7 @@ reports for its IQAC, and we can support it without touching the database by han
 7. Fee reminders and marks alerts on WhatsApp (pilot 7b).
 8. Internal exams: question-wise marks entry (shared with CO-PO), result publishing for internals.
 9. NAAC/AQAR and NIRF data exports from data already held.
-10. HoD scope (role 4: own department only), IQAC coordinator role.
+10. HoD scope: **built** 2026-12-08 (`feat/hod-scope`, `docs/HOD_ACCEPTANCE.md`: a head is a teacher named on the department). IQAC coordinator role: not built.
 11. Timetable and holidays (also makes "sections not marked" accurate).
 12. Certificates: bonafide, TC, ID card PDFs.
 

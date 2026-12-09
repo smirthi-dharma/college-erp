@@ -16,6 +16,9 @@ from django.db.models import Q
 class Department(models.Model):
     name = models.CharField(max_length=120)
     code = models.CharField(max_length=20, unique=True)
+    # docs/HOD_ACCEPTANCE.md (H1): a teacher, who keeps their teacher pages and gains this department's pages.
+    head = models.OneToOneField('main_app.Staff', null=True, blank=True, on_delete=models.SET_NULL, related_name='headed_department',
+                                verbose_name='Head of department', help_text='A teacher; a teacher can head one department.')
 
     class Meta:
         ordering = ['name']

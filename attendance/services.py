@@ -219,11 +219,13 @@ def summarize(students, term=None):
     return result
 
 
-def shortage_students(section=None, offering=None, statuses=(SHORTAGE, WARNING), term=None):
+def shortage_students(section=None, offering=None, statuses=(SHORTAGE, WARNING), term=None, department=None):
     """Rows (student, entry) whose status is in `statuses`. The single source for reports, the dashboard and the digest.
 
     With `term`, only that term's classes are counted (the principal dashboard works per term)."""
     students = Student.objects.select_related('admin', 'section__batch__programme')
+    if department is not None:  # a head of department's report
+        students = students.filter(section__batch__programme__department=department)
     if section is not None:
         students = students.filter(section=section)
     if offering is not None:
@@ -290,8 +292,12 @@ def revoke_condonation(admin_user, condonation):
 
 @transaction.atomic
 def review_on_duty(admin_user, report, approve):
+    """The college admin, or the head of the class's department (docs/HOD_ACCEPTANCE.md, H6)."""
     if admin_user.user_type != CustomUser.COLLEGE_ADMIN:
-        raise PermissionDenied('Only the college admin can review on-duty marks.')
+        from academics import hod
+        department = hod.department_of(admin_user)
+        if department is None or not hod.offerings(department).filter(pk=report.attendance.offering_id).exists():
+            raise PermissionDenied('Only the college admin or the head of department can review on-duty marks.')
     if not report.needs_review:
         return report
     report.needs_review = False

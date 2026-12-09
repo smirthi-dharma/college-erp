@@ -21,6 +21,17 @@ from .models import AttendanceRule, Condonation, SubstituteAssignment, rule_for
 staff_or_admin = role_required(STAFF, COLLEGE_ADMIN, strict=True)
 admin_only = role_required(COLLEGE_ADMIN, strict=True)
 admin_or_management = role_required(COLLEGE_ADMIN, MANAGEMENT, strict=True)  # read-only pages: Management may look
+# A head of department (a teacher, docs/HOD_ACCEPTANCE.md) also opens these, for their own department only.
+admin_management_or_head = role_required(COLLEGE_ADMIN, MANAGEMENT, STAFF, strict=True)
+admin_or_head = role_required(COLLEGE_ADMIN, STAFF, strict=True)
+
+
+def _head_scope(request):
+    """None for the college admin and Management (whole college); the department for a head; 403 for any other teacher."""
+    if request.user.user_type != STAFF:
+        return None
+    from academics.hod_views import require_head
+    return require_head(request)
 XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 
@@ -127,14 +138,20 @@ def attendance_summary(request, offering_id):
 
 # --- reports ----------------------------------------------------------------------------------------------------------
 
-@admin_or_management
+@admin_management_or_head
 def shortage_report(request):
+    from academics import hod
     from academics.models import AcademicTerm
+    department = _head_scope(request)
+    sections = hod.sections(department) if department else Section.objects.all()
+    offerings = hod.offerings(department) if department else SubjectOffering.objects.all()
     term = AcademicTerm.objects.filter(pk=request.GET.get('term')).first() if request.GET.get('term') else None
-    section = Section.objects.filter(pk=request.GET.get('section')).first() if request.GET.get('section') else None
-    offering = SubjectOffering.objects.filter(pk=request.GET.get('offering')).first() if request.GET.get('offering') else None
+    section = sections.filter(pk=request.GET.get('section')).first() if request.GET.get('section') else None
+    offering = offerings.filter(pk=request.GET.get('offering')).first() if request.GET.get('offering') else None
+    if department is not None and ((request.GET.get('section') and section is None) or (request.GET.get('offering') and offering is None)):
+        raise PermissionDenied('That section or class is not in your department.')
     statuses = (services.SHORTAGE,) if request.GET.get('only') == 'shortage' else (services.SHORTAGE, services.WARNING, services.CONDONED)
-    rows = services.shortage_students(section=section, offering=offering, statuses=statuses, term=term)
+    rows = services.shortage_students(section=section, offering=offering, statuses=statuses, term=term, department=department)
     if request.GET.get('format') == 'xlsx':
         wb = Workbook()
         ws = wb.active
@@ -150,7 +167,7 @@ def shortage_report(request):
         response['Content-Disposition'] = 'attachment; filename="attendance_shortage.xlsx"'
         return response
     return render(request, 'attendance/shortage.html', {
-        'rows': rows, 'sections': Section.objects.all(), 'offerings': SubjectOffering.objects.select_related('subject', 'section'),
+        'rows': rows, 'sections': sections, 'offerings': offerings.select_related('subject', 'section'), 'department': department,
         'section': section, 'offering': offering, 'term': term, 'page_title': 'Attendance shortage'})
 
 
@@ -163,16 +180,22 @@ def my_attendance(request):
 
 # --- on-duty review ---------------------------------------------------------------------------------------------------
 
-@admin_only
+@admin_or_head
 def onduty_review(request):
-    reports = AttendanceReport.objects.filter(status=services.ON_DUTY, needs_review=True).select_related(
+    department = _head_scope(request)
+    reports = AttendanceReport.objects.filter(status=services.ON_DUTY, needs_review=True)
+    if department is not None:
+        from academics import hod
+        reports = reports.filter(attendance__offering__in=hod.offerings(department))
+    reports = reports.select_related(
         'student__admin', 'attendance__offering__subject').order_by('attendance__date')
     return render(request, 'attendance/onduty.html', {'reports': reports, 'page_title': 'On-duty review'})
 
 
-@admin_only
+@admin_or_head
 @require_POST
 def onduty_decide(request, report_id):
+    _head_scope(request)
     report = get_object_or_404(AttendanceReport, pk=report_id)
     services.review_on_duty(request.user, report, approve=request.POST.get('decision') == 'approve')
     messages.success(request, 'Decision saved.')
