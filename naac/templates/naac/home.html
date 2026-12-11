@@ -1,0 +1,69 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block custom_css %}
+<style>
+  .naac-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .naac-table td, .naac-table th { vertical-align: top; }
+  .naac-src { font-size: .8rem; color: #6b7385; white-space: nowrap; }
+  .naac-missing { color: #b9770e; font-size: .88rem; }
+  .naac-how { font-size: .82rem; color: #6b7385; }
+</style>
+{% endblock custom_css %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  <form method="get" class="naac-bar" aria-label="Academic year">
+    <label for="year" class="mb-0"><strong>Academic year</strong></label>
+    <select name="year" id="year" class="form-control" style="width:auto" onchange="this.form.submit()">
+      {% for y in years %}<option value="{{ y.first }}" {% if y.first == year.first %}selected{% endif %}>{{ y.label }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn-secondary">Show</button></noscript>
+    <span class="naac-how">1 Jul {{ year.first }} to 30 Jun {{ year.first|add:1 }}</span>
+    <span style="flex:1"></span>
+    <a class="btn btn-primary" id="naac-download" href="{% url 'naac_export' %}?year={{ year.first }}">Download the data pack (Excel)</a>
+  </form>
+
+  <div class="card"><div class="card-body">
+    <p class="mb-2">Figures for the AQAR, counted from this college's records. Format: <strong>{{ framework.name }}</strong>.
+      Check every figure against NAAC's current manual before filing: NAAC announced Binary Accreditation and graded
+      maturity levels in 2025.</p>
+    <div class="table-responsive">
+    <table class="table table-sm naac-table" id="naac-summary">
+      <thead><tr><th>Metric</th><th>What</th><th>Value</th><th>Source</th></tr></thead>
+      <tbody>
+      {% for metric, value in summary %}
+        <tr data-metric="{{ metric.code }}">
+          <td><strong>{{ metric.code }}</strong></td>
+          <td>{{ metric.title }}<div class="naac-how">{{ metric.how }}</div></td>
+          <td class="naac-value">{{ value.text }}{% if value.missing %}<div class="naac-missing">{{ value.missing }}</div>{% endif %}</td>
+          <td class="naac-src">{{ metric.source }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div></div>
+
+  <div class="card" id="naac-figures"><div class="card-body">
+    <h2 class="h5">Figures the ERP does not hold ({{ year.label }})</h2>
+    <p class="naac-how">Leave a box empty when you do not know the figure: it is shown as "not entered", never as 0.
+      {% if not can_type %}Only the college admin can change these.{% endif %}</p>
+    <form method="post" action="{% url 'naac_figures' %}">{% csrf_token %}
+      <input type="hidden" name="year" value="{{ year.first }}">
+      <table class="table table-sm">
+        <tbody>
+        {% for number, note in form.rows %}
+          <tr>
+            <td style="min-width:260px"><label for="{{ number.id_for_label }}">{{ number.label }}</label></td>
+            <td style="width:160px">{% if can_type %}{{ number }}{% else %}{{ number.value|default:"not entered" }}{% endif %}
+              {% for e in number.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</td>
+            <td>{% if can_type %}{{ note }}{% else %}{{ note.value|default:"" }}{% endif %}
+              {% for e in note.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if can_type %}<button class="btn btn-primary">Save figures</button>{% endif %}
+    </form>
+  </div></div>
+</div></section>
+{% endblock content %}

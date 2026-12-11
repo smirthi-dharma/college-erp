@@ -56,7 +56,7 @@ reports for its IQAC, and we can support it without touching the database by han
 ### Tier B: needed to compete in demos (first 3-6 months of selling)
 7. Fee reminders and marks alerts on WhatsApp (pilot 7b): **built** (fee reminders 2026-11-30, marks alerts 2026-12-11, `docs/MARKS_ALERTS_ACCEPTANCE.md`); Meta template approval pending.
 8. Internal exams: question-wise marks entry (shared with CO-PO), result publishing for internals.
-9. NAAC/AQAR and NIRF data exports from data already held.
+9. NAAC/AQAR and NIRF data exports from data already held. NAAC AQAR data pack **built** 2026-12-11 (`docs/NAAC_ACCEPTANCE.md`); NIRF not yet.
 10. HoD scope: **built** 2026-12-08 (`feat/hod-scope`, `docs/HOD_ACCEPTANCE.md`: a head is a teacher named on the department). IQAC coordinator role: not built.
 11. Timetable and holidays (also makes "sections not marked" accurate).
 12. Certificates: bonafide, TC, ID card PDFs.

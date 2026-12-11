@@ -13,7 +13,8 @@ from .base import GoldenCollege
 # Everything Management may open. A new page is closed to Management until it is added here on purpose.
 MAY_OPEN = {'principal_dashboard', 'principal_export', 'student_list', 'student_detail', 'shortage_report', 'profile_photo', 'user_logout',
             'fees_dues', 'fees_day', 'fees_receipt',  # fees: read-only reports and receipts
-            'obe_home', 'obe_subject', 'obe_offering', 'obe_offering_export', 'obe_batch', 'obe_batch_export'}  # CO-PO: read only
+            'obe_home', 'obe_subject', 'obe_offering', 'obe_offering_export', 'obe_batch', 'obe_batch_export',  # CO-PO: read only
+            'naac_home', 'naac_export'}  # NAAC data pack: read only (typing figures stays 403)
 
 
 class ReadOnlyTests(GoldenCollege):
@@ -89,7 +90,7 @@ class WhoElseTests(GoldenCollege):
         body = self.as_user(self.principal).get('/dashboard/').content.decode()
         menu = body[body.index('sidebar-user'):]
         links = {h for h in re.findall(r'href="(/[^"#?]*)"', menu) if not h.startswith(('/static', '/media'))}
-        self.assertEqual(links, {'/dashboard/', '/students/', '/attendance/shortage/', '/fees/reports/dues/', '/fees/reports/day/'})
+        self.assertEqual(links, {'/dashboard/', '/students/', '/attendance/shortage/', '/fees/reports/dues/', '/fees/reports/day/', '/naac/'})
         client = self.as_user(self.principal)
         for link in sorted(links):
             if 'logout' in link:
