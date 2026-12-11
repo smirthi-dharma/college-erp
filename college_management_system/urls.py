@@ -36,6 +36,7 @@ urlpatterns = [
     path("", include('privacy.urls')),
     path("", include('invitations.urls')),
     path("", include('naac.urls')),
+    path("", include('certificates.urls')),
     # "Forgot your password?" also for imported people who never had a password (docs/INVITATIONS_ACCEPTANCE.md, V4)
     path("accounts/password_reset/", PasswordResetView.as_view(form_class=ResetForm), name='password_reset'),
     # The inherited code had no registration/login.html (500). Login lives at "/".

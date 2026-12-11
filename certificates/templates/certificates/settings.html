@@ -1,0 +1,11 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  <div class="card"><div class="card-body">
+    <p>What every certificate prints at the top and next to the signature.</p>
+    <form method="post" novalidate>{% csrf_token %}{% include 'fees/_fields.html' %}<button class="btn btn-primary">Save</button>
+      <a class="btn btn-secondary" href="{% url 'certificate_list' %}">Back</a></form>
+  </div></div>
+</div></section>
+{% endblock content %}

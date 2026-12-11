@@ -142,6 +142,10 @@
             <a href="{{ naac_home }}" id="nav-naac" class="nav-link {% if '/naac/' in request.path %}active{% endif %}"><i class="nav-icon fas fa-award"></i><span class="nav-text">NAAC data pack</span></a>
         </div>
         <div class="nav-item">
+            {% url 'certificate_list' as certificate_list %}
+            <a href="{{ certificate_list }}" id="nav-certificates" class="nav-link {% if '/certificates/' in request.path %}active{% endif %}"><i class="nav-icon fas fa-file-signature"></i><span class="nav-text">Certificates</span></a>
+        </div>
+        <div class="nav-item">
             {% url 'management_users' as management_users %}
             <a href="{{ management_users }}" class="nav-link {% if 'management/users' in request.path %}active{% endif %}"><i class="nav-icon fas fa-user-tie"></i><span class="nav-text">Principal users</span></a>
         </div>
@@ -273,6 +277,10 @@
         <div class="nav-item">
             {% url 'naac_home' as naac_home %}
             <a href="{{ naac_home }}" id="nav-naac" class="nav-link {% if '/naac/' in request.path %}active{% endif %}"><i class="nav-icon fas fa-award"></i><span class="nav-text">NAAC data pack</span></a>
+        </div>
+        <div class="nav-item">
+            {% url 'certificate_list' as certificate_list %}
+            <a href="{{ certificate_list }}" id="nav-certificates" class="nav-link {% if '/certificates/' in request.path %}active{% endif %}"><i class="nav-icon fas fa-file-signature"></i><span class="nav-text">Certificates</span></a>
         </div>
         <h6 class="nav-section-title">Students and reports</h6>
         <div class="nav-item">

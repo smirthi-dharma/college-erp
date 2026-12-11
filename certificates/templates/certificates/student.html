@@ -1,0 +1,41 @@
+{% extends 'main_app/base.html' %}
+{% load fees_tags %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  <div class="card"><div class="card-body">
+    <h4 class="mb-1">{{ student.admin.first_name }} {{ student.admin.last_name }}</h4>
+    <div class="text-muted">Roll no. {{ student.roll_number|default:"-" }} &middot; {{ student.section.batch.programme|default:"no section" }}
+      {% if student.section %}(batch {{ student.section.batch.start_year }}){% endif %} &middot; Parent: {{ parent|default:"none recorded" }}</div>
+    <a href="{% url 'student_detail' student.pk %}" class="small">Student 360</a>
+  </div></div>
+  <div class="row">
+    <div class="col-lg-6"><div class="card" id="bonafide-card"><div class="card-header"><h5 class="mb-0">Bonafide certificate</h5></div><div class="card-body">
+      <form method="post" action="{% url 'certificate_bonafide' student.pk %}" novalidate>{% csrf_token %}
+        {% with form=bonafide %}{% include 'fees/_fields.html' %}{% endwith %}
+        <button class="btn btn-primary">Issue bonafide certificate</button>
+      </form>
+    </div></div></div>
+    <div class="col-lg-6"><div class="card" id="tc-card"><div class="card-header"><h5 class="mb-0">Transfer certificate</h5></div><div class="card-body">
+      {% if has_tc %}<p class="mb-0">This student already has a valid transfer certificate. Cancel it first to issue a new one.</p>
+      {% else %}
+        {% if warnings.due or warnings.classes %}<div class="alert alert-warning" id="tc-warnings">
+          {% if warnings.due %}<div>Fees still due: <strong>Rs {{ warnings.due|rupees }}</strong>.</div>{% endif %}
+          {% if warnings.classes %}<div>Still enrolled in <strong>{{ warnings.classes }}</strong> class(es) this term.</div>{% endif %}
+          <div class="small">You can still issue the TC: the college decides.</div></div>{% endif %}
+        <form method="post" action="{% url 'certificate_tc' student.pk %}" novalidate>{% csrf_token %}
+          {% with form=tc %}{% include 'fees/_fields.html' %}{% endwith %}
+          <button class="btn btn-warning">Issue transfer certificate</button>
+        </form>
+      {% endif %}
+    </div></div></div>
+  </div>
+  <div class="card"><div class="card-header"><h5 class="mb-0">Issued to this student</h5></div><div class="card-body table-responsive">
+    <table class="table table-sm"><tbody>
+      {% for c in certificates %}<tr><td><a href="{% url 'certificate_print' c.pk %}">{{ c.display_number }}</a></td><td>{{ c.get_kind_display }}</td>
+        <td>{{ c.issued_on|date:"j M Y" }}</td><td>{% if c.cancelled %}<span class="badge badge-danger">Cancelled</span>{% else %}Valid{% endif %}</td></tr>
+      {% empty %}<tr><td>None yet.</td></tr>{% endfor %}
+    </tbody></table>
+  </div></div>
+</div></section>
+{% endblock content %}

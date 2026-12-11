@@ -1,0 +1,37 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  {% if user.user_type == '1' %}
+  <div class="card"><div class="card-body">
+    <form method="get" class="form-inline" aria-label="Find a student">
+      <label for="q" class="mr-2"><strong>Issue a certificate for</strong></label>
+      <input id="q" name="q" value="{{ q }}" class="form-control mr-2" placeholder="Roll number or name" required>
+      <button class="btn btn-primary">Find</button>
+      <span class="flex-grow-1"></span>
+      <a class="btn btn-outline-secondary" href="{% url 'certificate_settings' %}">Letterhead and signatory</a>
+    </form>
+    {% if q %}<ul class="mt-3 mb-0" id="found">
+      {% for s in found %}<li><a href="{% url 'certificate_student' s.pk %}">{{ s.admin.first_name }} {{ s.admin.last_name }}</a>
+        ({{ s.roll_number|default:"no roll number" }}, {{ s.section.batch.programme.code|default:"no section" }})</li>
+      {% empty %}<li>No student matches "{{ q }}".</li>{% endfor %}
+    </ul>{% endif %}
+  </div></div>
+  {% endif %}
+  <div class="card"><div class="card-header d-flex align-items-center"><h5 class="mb-0">Register</h5>
+    <span class="flex-grow-1"></span>
+    <a href="?" class="btn btn-sm {% if not kind %}btn-secondary{% else %}btn-light{% endif %} mr-1">All</a>
+    {% for value, label in kinds %}<a href="?kind={{ value }}" class="btn btn-sm {% if kind == value %}btn-secondary{% else %}btn-light{% endif %} mr-1">{{ label }}</a>{% endfor %}
+  </div><div class="card-body table-responsive">
+    <table class="table table-sm" id="register"><thead><tr><th>Number</th><th>Student</th><th>Issued</th><th>Status</th></tr></thead><tbody>
+      {% for c in page %}<tr data-number="{{ c.display_number }}"><td><a href="{% url 'certificate_print' c.pk %}">{{ c.display_number }}</a></td>
+        <td>{{ c.fields.name }}</td><td>{{ c.issued_on|date:"j M Y" }}</td>
+        <td>{% if c.cancelled %}<span class="badge badge-danger">Cancelled</span>{% else %}Valid{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="4">No certificates yet.</td></tr>{% endfor %}
+    </tbody></table>
+    {% if page.has_other_pages %}<nav>{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if kind %}&kind={{ kind }}{% endif %}">Newer</a>{% endif %}
+      Page {{ page.number }} of {{ page.paginator.num_pages }}
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if kind %}&kind={{ kind }}{% endif %}">Older</a>{% endif %}</nav>{% endif %}
+  </div></div>
+</div></section>
+{% endblock content %}
