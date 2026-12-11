@@ -1,0 +1,13 @@
+{% extends 'fees/public_base.html' %}
+{% block title %}Check a certificate{% endblock %}
+{% block content %}
+  {% if certificate %}
+    {% if certificate.cancelled %}<div class="alert bad" id="verify-result"><strong>Cancelled.</strong> This certificate was cancelled by the college and is not valid.</div>
+    {% else %}<div class="alert good" id="verify-result"><strong>Valid.</strong> This certificate was issued by the college.</div>{% endif %}
+    <p>{{ certificate.get_kind_display }}<br>No. <strong>{{ certificate.display_number }}</strong></p>
+    <p>Student: <strong>{{ certificate.fields.name }}</strong><br>Issued on {{ certificate.issued_on|date:"j M Y" }}</p>
+    <p class="note">Compare these with the paper. For anything else, contact the college.</p>
+  {% else %}
+    <div class="alert bad" id="verify-result">No certificate with this code. Check the code on the paper, letter by letter.</div>
+  {% endif %}
+{% endblock %}

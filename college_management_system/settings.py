@@ -80,6 +80,7 @@ TENANT_APPS = [
     'privacy.apps.PrivacyConfig',
     'invitations.apps.InvitationsConfig',
     'naac.apps.NaacConfig',
+    'certificates.apps.CertificatesConfig',
     'audit_trail',
     'axes',
     'django_otp',
@@ -87,7 +88,7 @@ TENANT_APPS = [
 ]
 
 # Models of these apps are recorded in the audit log (audit_trail).
-AUDIT_APPS = ['main_app', 'academics', 'bulk_import', 'attendance', 'messaging', 'fees', 'obe', 'privacy', 'naac']
+AUDIT_APPS = ['main_app', 'academics', 'bulk_import', 'attendance', 'messaging', 'fees', 'obe', 'privacy', 'naac', 'certificates']
 
 INSTALLED_APPS = list(SHARED_APPS) + [a for a in TENANT_APPS if a not in SHARED_APPS]
 

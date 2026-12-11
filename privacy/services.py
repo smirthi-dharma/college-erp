@@ -189,6 +189,8 @@ def erase(student, actor, request_obj=None):
         message.rendered_text, message.params = '', []  # date, kind and delivery status stay
         message.save(update_fields=['rendered_text', 'params', 'updated_at'])
         cleared_messages += 1
+    from certificates.services import erase_student as erase_certificates
+    erase_certificates(student)  # the register keeps them; the frozen name and parent go
     from messaging.models import MarksNotice
     for notice in MarksNotice.objects.filter(student=student):  # what parents were told about this child's marks
         notice.delete()

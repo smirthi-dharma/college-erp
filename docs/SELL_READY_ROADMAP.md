@@ -59,7 +59,7 @@ reports for its IQAC, and we can support it without touching the database by han
 9. NAAC/AQAR and NIRF data exports from data already held. NAAC AQAR data pack **built** 2026-12-11 (`docs/NAAC_ACCEPTANCE.md`); NIRF not yet.
 10. HoD scope: **built** 2026-12-08 (`feat/hod-scope`, `docs/HOD_ACCEPTANCE.md`: a head is a teacher named on the department). IQAC coordinator role: not built.
 11. Timetable and holidays (also makes "sections not marked" accurate).
-12. Certificates: bonafide, TC, ID card PDFs.
+12. Certificates: bonafide, TC, ID card PDFs. Bonafide and TC **built** 2026-12-11 (`docs/CERTIFICATES_ACCEPTANCE.md`); ID cards not yet.
 
 ### Tier C: later, on demand
 Admissions/enquiry CRM, university exam/results, library, hostel, transport, HR/payroll, Tally export, biometric

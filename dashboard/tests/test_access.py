@@ -14,7 +14,8 @@ from .base import GoldenCollege
 MAY_OPEN = {'principal_dashboard', 'principal_export', 'student_list', 'student_detail', 'shortage_report', 'profile_photo', 'user_logout',
             'fees_dues', 'fees_day', 'fees_receipt',  # fees: read-only reports and receipts
             'obe_home', 'obe_subject', 'obe_offering', 'obe_offering_export', 'obe_batch', 'obe_batch_export',  # CO-PO: read only
-            'naac_home', 'naac_export'}  # NAAC data pack: read only (typing figures stays 403)
+            'naac_home', 'naac_export',  # NAAC data pack: read only (typing figures stays 403)
+            'certificate_list', 'certificate_print'}  # certificates: read only (issuing and cancelling stay 403)
 
 
 class ReadOnlyTests(GoldenCollege):
@@ -90,7 +91,7 @@ class WhoElseTests(GoldenCollege):
         body = self.as_user(self.principal).get('/dashboard/').content.decode()
         menu = body[body.index('sidebar-user'):]
         links = {h for h in re.findall(r'href="(/[^"#?]*)"', menu) if not h.startswith(('/static', '/media'))}
-        self.assertEqual(links, {'/dashboard/', '/students/', '/attendance/shortage/', '/fees/reports/dues/', '/fees/reports/day/', '/naac/'})
+        self.assertEqual(links, {'/dashboard/', '/students/', '/attendance/shortage/', '/fees/reports/dues/', '/fees/reports/day/', '/naac/', '/certificates/'})
         client = self.as_user(self.principal)
         for link in sorted(links):
             if 'logout' in link:

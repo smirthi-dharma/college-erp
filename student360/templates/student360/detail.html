@@ -12,7 +12,7 @@
     <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mr-3" style="width:64px;height:64px;font-size:24px" aria-hidden="true">{{ initials }}</div>
     <div><h4 class="mb-0">{{ user_row.first_name }} {{ user_row.last_name }}</h4>
       <div>Roll no. {{ student.roll_number|default:"-" }} &middot; {{ user_row.email }}{% if user_row.phone %} &middot; {{ user_row.phone }}{% endif %}</div></div>
-    {% if role == '1' %}<div class="ml-auto small" id="privacy-links"><a href="{% url 'privacy_export' student.pk %}">Copy of data (Excel)</a> &middot; <a href="{% url 'privacy_request_new' %}?student={{ student.pk }}">Record a privacy request</a></div>{% endif %}
+    {% if role == '1' %}<div class="ml-auto small" id="privacy-links"><a href="{% url 'certificate_student' student.pk %}" id="certificates-link">Certificates</a> &middot; <a href="{% url 'privacy_export' student.pk %}">Copy of data (Excel)</a> &middot; <a href="{% url 'privacy_request_new' %}?student={{ student.pk }}">Record a privacy request</a></div>{% endif %}
   </div></div>
 
   <div class="card"><div class="card-header"><h5 class="mb-0">Identity</h5></div><div class="card-body"><dl class="row mb-0">

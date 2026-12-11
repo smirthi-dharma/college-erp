@@ -1,0 +1,67 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block custom_css %}
+<style>
+  .cert { background: #fff; max-width: 780px; margin: 0 auto; padding: 36px 44px; border: 1px solid #ccd; position: relative;
+          font-family: Georgia, "Times New Roman", serif; color: #111; }
+  /* Paper is white: never take the dark theme's text colour (its ".dark-mode p" rule is !important too). */
+  .cert, .cert *, .dark-mode .cert, .dark-mode .cert * { color: #111 !important; }
+  .dark-mode .cert .cert-void, .cert .cert-void { color: rgba(192, 57, 43, .35) !important; }
+  .dark-mode .cert .cert-check, .dark-mode .cert .cert-check *, .cert .cert-check, .cert .cert-check * { color: #444 !important; }
+  .cert-head { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 18px; }
+  .cert-head h2 { margin: 0; font-size: 1.6rem; letter-spacing: .02em; }
+  .cert-head .aff, .cert-head .addr { font-size: .95rem; }
+  .cert h3 { text-align: center; text-decoration: underline; font-size: 1.25rem; margin: 18px 0; }
+  .cert-meta { display: flex; justify-content: space-between; font-size: .95rem; }
+  .cert-body { font-size: 1.08rem; line-height: 1.9; text-align: justify; margin: 22px 0 40px; }
+  .cert-sign { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 60px; }
+  .cert-check { margin-top: 36px; font-size: .78rem; color: #444; border-top: 1px dashed #999; padding-top: 6px; font-family: system-ui, sans-serif; }
+  .cert-void { position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 4rem; color: rgba(192, 57, 43, .35);
+               transform: rotate(-18deg); font-weight: 700; pointer-events: none; }
+  .cert dl { display: grid; grid-template-columns: 220px 1fr; gap: 4px 12px; font-size: 1rem; }
+  @media print {
+    @page { size: A4; margin: 14mm; }
+    .erpnext-sidebar, .erpnext-navbar, .no-print, .page-header, #pwa-install-box, .alert { display: none !important; }
+    .erpnext-main { margin: 0 !important; padding: 0 !important; }
+    body { background: #fff !important; }
+    .cert { border: 0; padding: 0; max-width: none; }
+  }
+</style>
+{% endblock custom_css %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  <div class="cert" id="certificate">
+    {% if certificate.cancelled %}<div class="cert-void" id="cert-cancelled">CANCELLED</div>{% endif %}
+    <div class="cert-head"><h2>{{ college }}</h2>
+      {% if settings.affiliation %}<div class="aff">{{ settings.affiliation }}</div>{% endif %}
+      {% if address %}<div class="addr">{{ address|linebreaksbr }}</div>{% endif %}</div>
+    <div class="cert-meta"><span>No. <strong id="cert-number">{{ certificate.display_number }}</strong></span><span>Date: {{ certificate.issued_on|date:"d M Y" }}</span></div>
+    <h3>{{ certificate.get_kind_display|upper }}</h3>
+    {% if certificate.kind == 'tc' %}<dl id="tc-fields">
+      <dt>Name of the student</dt><dd>{{ certificate.fields.name }}</dd>
+      <dt>Roll number</dt><dd>{{ certificate.fields.roll_number|default:"-" }}</dd>
+      <dt>Parent / guardian</dt><dd>{{ certificate.fields.parent|default:"-" }}</dd>
+      <dt>Programme</dt><dd>{{ certificate.fields.programme }} ({{ certificate.fields.programme_code }})</dd>
+      <dt>Admitted with the batch of</dt><dd>{{ certificate.fields.batch }}</dd>
+      <dt>Year of study when leaving</dt><dd>{{ certificate.fields.year_of_study }}</dd>
+      <dt>Date of leaving</dt><dd>{{ certificate.fields.date_of_leaving }}</dd>
+      <dt>Reason for leaving</dt><dd>{{ certificate.fields.reason }}</dd>
+      <dt>Conduct and character</dt><dd>{{ certificate.fields.conduct }}</dd>
+      {% if certificate.fields.remarks %}<dt>Remarks</dt><dd>{{ certificate.fields.remarks }}</dd>{% endif %}
+    </dl>{% endif %}
+    <p class="cert-body" id="cert-text">{{ certificate.text }}</p>
+    <div class="cert-sign"><div>{% if settings.place %}Place: {{ settings.place }}<br>{% endif %}Date: {{ certificate.issued_on|date:"d M Y" }}</div>
+      <div class="text-center">Seal and signature<br><strong>{{ settings.signatory }}</strong></div></div>
+    <div class="cert-check">Check this certificate at {{ verify_url }} &middot; code <strong id="cert-code">{{ certificate.code }}</strong></div>
+  </div>
+  <div class="no-print mt-3" style="max-width:780px;margin:0 auto">
+    {% if certificate.cancelled %}<div class="alert alert-danger">Cancelled on {{ certificate.cancelled_at|date:"j M Y H:i" }} by {{ certificate.cancelled_by.get_full_name|default:"-" }}: {{ certificate.cancel_reason }}</div>{% endif %}
+    <p class="text-muted">To print, use your browser's Print command (Ctrl+P, or Share &rarr; Print on a phone). Issued by {{ certificate.issued_by.get_full_name|default:"-" }}.</p>
+    <a class="btn btn-secondary" href="{% url 'certificate_list' %}">Register</a>
+    {% if user.user_type == '1' %}<a class="btn btn-outline-secondary" href="{% url 'certificate_student' certificate.student_id %}">This student's certificates</a>
+      {% if not certificate.cancelled %}<form method="post" action="{% url 'certificate_cancel' certificate.pk %}" class="form-inline mt-3" id="cancel-form">{% csrf_token %}
+        {{ cancel_form.reason }}<button class="btn btn-outline-danger ml-2">Cancel this certificate</button></form>{% endif %}
+    {% endif %}
+  </div>
+</div></section>
+{% endblock content %}
