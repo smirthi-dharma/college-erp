@@ -6,13 +6,13 @@ from messaging import services
 
 
 class Command(BaseCommand):
-    help = ('Run the WhatsApp absence digest (or, with --kind fee_reminder, the fee reminders) now, in this process (no Redis needed): start today\'s run if it is due '
+    help = ('Run the WhatsApp absence digest (or, with --kind fee_reminder or marks_alert, the fee reminders or marks alerts) now, in this process (no Redis needed): start today\'s run if it is due '
             'and send its messages. Safe to run repeatedly or from cron: a day is never sent twice.')
 
     def add_arguments(self, parser):
         parser.add_argument('--schema', help='One college only (default: all).')
         parser.add_argument('--ignore-time', action='store_true', help='Do not wait for the college\'s send time.')
-        parser.add_argument('--kind', choices=['absence', 'fee_reminder'], default='absence', help='Which messages (default: absence).')
+        parser.add_argument('--kind', choices=['absence', 'fee_reminder', 'marks_alert'], default='absence', help='Which messages (default: absence).')
 
     def handle(self, *args, **opts):
         colleges = College.objects.filter(is_active=True).exclude(schema_name='public')

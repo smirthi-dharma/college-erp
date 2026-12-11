@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from main_app.models import Attendance
 
-from .models import ABSENCE, FEES, DigestMessage, DigestRun, DigestSettings
+from .models import ABSENCE, FEES, MARKS, DigestMessage, DigestRun, DigestSettings
 
 COLUMNS = OrderedDict([
     ('eligible', 'Guardians to tell'), ('sent', 'Sent'), ('delivered', 'Delivered'), ('read', 'Read'),
@@ -43,6 +43,8 @@ def day_report(day):
         'live_run': runs.get((ABSENCE, DigestRun.LIVE)), 'dry_run': runs.get((ABSENCE, DigestRun.DRY)), 'late_marked': late_marked(day),
         'fee_counts': daily_counts(day, DigestRun.LIVE, FEES), 'fee_dry_counts': daily_counts(day, DigestRun.DRY, FEES),
         'fee_live_run': runs.get((FEES, DigestRun.LIVE)), 'fee_dry_run': runs.get((FEES, DigestRun.DRY)),
+        'marks_counts': daily_counts(day, DigestRun.LIVE, MARKS), 'marks_dry_counts': daily_counts(day, DigestRun.DRY, MARKS),
+        'marks_live_run': runs.get((MARKS, DigestRun.LIVE)), 'marks_dry_run': runs.get((MARKS, DigestRun.DRY)),
         'messages': DigestMessage.objects.filter(digest_date=day).select_related('guardian').order_by('kind', 'mode', 'status', 'id'),
     }
 

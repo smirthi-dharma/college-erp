@@ -25,6 +25,7 @@ TEMPLATES = {
     'absence_digest': {'en': 'absence_digest_en', 'ta': 'absence_digest_ta'},
     'fee_reminder': {'en': 'fee_reminder_en', 'ta': 'fee_reminder_ta'},  # with payment links
     'fee_reminder_office': {'en': 'fee_reminder_office_en', 'ta': 'fee_reminder_office_ta'},  # no online payment
+    'marks_alert': {'en': 'marks_alert_en', 'ta': 'marks_alert_ta'},  # three variables (docs/MARKS_ALERTS_ACCEPTANCE.md)
 }
 LANGUAGES = ('en', 'ta')
 API_VERSION = os.environ.get('WHATSAPP_API_VERSION', 'v21.0')

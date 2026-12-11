@@ -54,7 +54,7 @@ reports for its IQAC, and we can support it without touching the database by han
 6. **Commercial pack.** Terms of service, DPA, SLA, price sheet, onboarding checklist, support channel.
 
 ### Tier B: needed to compete in demos (first 3-6 months of selling)
-7. Fee reminders and marks alerts on WhatsApp (pilot 7b).
+7. Fee reminders and marks alerts on WhatsApp (pilot 7b): **built** (fee reminders 2026-11-30, marks alerts 2026-12-11, `docs/MARKS_ALERTS_ACCEPTANCE.md`); Meta template approval pending.
 8. Internal exams: question-wise marks entry (shared with CO-PO), result publishing for internals.
 9. NAAC/AQAR and NIRF data exports from data already held.
 10. HoD scope: **built** 2026-12-08 (`feat/hod-scope`, `docs/HOD_ACCEPTANCE.md`: a head is a teacher named on the department). IQAC coordinator role: not built.

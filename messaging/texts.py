@@ -16,6 +16,14 @@ FEE_OFFICE_BODIES = {
     'en': 'Dear {1}, college fees are due: {2}. Please pay at the college office. - {3}',
     'ta': 'அன்புள்ள {1}, கல்லூரிக் கட்டணம் செலுத்த வேண்டியுள்ளது: {2}. கல்லூரி அலுவலகத்தில் செலுத்தவும். - {3}',
 }
+# Marks alert (docs/MARKS_ALERTS_ACCEPTANCE.md, M5): {1} guardian, {2} each child's new marks, {3} college.
+MARKS_BODIES = {
+    'en': 'Dear {1}, new internal marks: {2}. For any query please contact the college. - {3}',
+    # Tamil wording is a draft: a native speaker must check it before it is submitted to Meta.
+    'ta': 'அன்புள்ள {1}, புதிய அக மதிப்பெண்கள்: {2}. ஏதேனும் விசாரணைக்கு கல்லூரியைத் தொடர்பு கொள்ளவும். - {3}',
+}
+MARKS_ABSENT = {'en': 'absent', 'ta': 'வரவில்லை'}
+MARKS_CORRECTED = {'en': ' (corrected)', 'ta': ' (திருத்தப்பட்டது)'}
 FEE_LINE = {
     'en': '{name}: Rs {amount} due on {date}',
     'ta': '{name}: ரூ {amount}, கடைசி நாள் {date}',
@@ -32,7 +40,7 @@ STOP_WORDS = {'stop', 'unsubscribe', 'நிறுத்து', 'நிறு�
 
 
 def render(language, params, kind='absence'):
-    text = {'fee_reminder': FEE_BODIES, 'fee_reminder_office': FEE_OFFICE_BODIES}.get(kind, BODIES)[language]
+    text = {'fee_reminder': FEE_BODIES, 'fee_reminder_office': FEE_OFFICE_BODIES, 'marks_alert': MARKS_BODIES}.get(kind, BODIES)[language]
     for index, value in enumerate(params, start=1):
         text = text.replace('{%d}' % index, value)
     return text

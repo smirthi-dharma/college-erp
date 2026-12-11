@@ -189,6 +189,9 @@ def erase(student, actor, request_obj=None):
         message.rendered_text, message.params = '', []  # date, kind and delivery status stay
         message.save(update_fields=['rendered_text', 'params', 'updated_at'])
         cleared_messages += 1
+    from messaging.models import MarksNotice
+    for notice in MarksNotice.objects.filter(student=student):  # what parents were told about this child's marks
+        notice.delete()
     for link in sole:
         guardian = link.guardian
         guardian.full_name, guardian.email = 'Erased parent', ''

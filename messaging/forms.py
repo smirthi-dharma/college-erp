@@ -12,11 +12,13 @@ class SettingsForm(forms.ModelForm):
     class Meta:
         model = DigestSettings
         fields = ['enabled', 'dry_run', 'send_time', 'default_language', 'primary_guardian_only', 'retention_months', 'phone_number_id',
-                  'fee_enabled', 'fee_dry_run', 'fee_send_time', 'fee_days_before', 'fee_every_days', 'fee_max_overdue']
+                  'fee_enabled', 'fee_dry_run', 'fee_send_time', 'fee_days_before', 'fee_every_days', 'fee_max_overdue',
+                  'marks_enabled', 'marks_dry_run', 'marks_send_time', 'marks_lookback_days']
         widgets = {'send_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
-                   'fee_send_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'})}
+                   'fee_send_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
+                   'marks_send_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'})}
 
-    FEE_FIELDS = ('fee_send_time', 'fee_days_before', 'fee_every_days', 'fee_max_overdue')
+    FEE_FIELDS = ('fee_send_time', 'fee_days_before', 'fee_every_days', 'fee_max_overdue', 'marks_send_time', 'marks_lookback_days')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

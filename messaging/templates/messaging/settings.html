@@ -12,7 +12,10 @@
   {% if not settings.fee_enabled %}<div class="alert alert-secondary">Fee reminders are <strong>off</strong>.</div>
   {% elif settings.fee_dry_run %}<div class="alert alert-info">Fee reminders are on in <strong>dry run</strong>: written down in the report, nothing sent.</div>
   {% else %}<div class="alert alert-warning">Fee reminders are <strong>live</strong> at {{ settings.fee_send_time|time:"H:i" }}: {{ settings.fee_days_before }} day(s) before the due date, then every {{ settings.fee_every_days }} day(s) once overdue, at most {{ settings.fee_max_overdue }} time(s).</div>{% endif %}
-  <div class="card"><div class="card-header"><h3 class="card-title">Absence digest and fee reminder settings</h3></div>
+  {% if not settings.marks_enabled %}<div class="alert alert-secondary" id="marks-state">Marks alerts are <strong>off</strong>.</div>
+  {% elif settings.marks_dry_run %}<div class="alert alert-info" id="marks-state">Marks alerts are on in <strong>dry run</strong>: written down in the report, nothing sent.</div>
+  {% else %}<div class="alert alert-warning" id="marks-state">Marks alerts are <strong>live</strong> at {{ settings.marks_send_time|time:"H:i" }}: marks of internal assessments locked (or corrected) in the last {{ settings.marks_lookback_days }} day(s), each sent once.</div>{% endif %}
+  <div class="card"><div class="card-header"><h3 class="card-title">Absence digest, fee reminder and marks alert settings</h3></div>
   <form method="post" class="card-body">{% csrf_token %}
     {{ form.non_field_errors }}
     {% for field in form %}
