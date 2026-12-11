@@ -37,7 +37,8 @@ def dispatch_due_digests():
             with tenant_context(college):
                 _, ids = services.start_run()
                 _, fee_ids = services.start_run(kind=services.FEES)
-                ids = list(ids) + list(fee_ids) + services.sweep()
+                _, marks_ids = services.start_run(kind=services.MARKS)
+                ids = list(ids) + list(fee_ids) + list(marks_ids) + services.sweep()
             for message_id in ids:
                 send_message_task.delay(college.schema_name, message_id)
                 queued += 1

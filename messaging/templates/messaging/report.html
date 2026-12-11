@@ -20,6 +20,13 @@
     {% elif report.fee_dry_run %}<p>Dry run: {{ report.fee_dry_counts.dry_run }} reminder(s) would have been sent; {{ report.fee_dry_counts.skipped_no_consent }} guardian(s) skipped for no consent{% if report.fee_dry_run.unreachable_students %}; {{ report.fee_dry_run.unreachable_students }} student(s) had no guardian to tell{% endif %}. Nothing was sent.</p>
     {% else %}<p>No fee reminders ran on this day.</p>{% endif %}
   </div></div>
+  <div class="card" id="marks-alerts"><div class="card-header"><h3 class="card-title">Marks alerts for {{ report.day|date:"j M Y" }}</h3></div><div class="card-body">
+    {% if report.marks_live_run %}<table class="table table-bordered"><thead class="thead-dark"><tr>{% for key, label in columns.items %}{% if key != 'dry_run' %}<th>{{ label }}</th>{% endif %}{% endfor %}</tr></thead>
+      <tbody><tr>{% for key, label in columns.items %}{% if key != 'dry_run' %}<td data-marks-col="{{ key }}">{% for k, v in report.marks_counts.items %}{% if k == key %}{{ v }}{% endif %}{% endfor %}</td>{% endif %}{% endfor %}</tr></tbody></table>
+      {% if report.marks_live_run.unreachable_students %}<p class="text-muted">{{ report.marks_live_run.unreachable_students }} student(s) with new marks had no guardian to tell.</p>{% endif %}
+    {% elif report.marks_dry_run %}<p>Dry run: {{ report.marks_dry_counts.dry_run }} alert(s) would have been sent; {{ report.marks_dry_counts.skipped_no_consent }} guardian(s) skipped for no consent{% if report.marks_dry_run.unreachable_students %}; {{ report.marks_dry_run.unreachable_students }} student(s) had no guardian to tell{% endif %}. Nothing was sent.</p>
+    {% else %}<p>No marks alerts ran on this day.</p>{% endif %}
+  </div></div>
   {% if report.dry_run %}<div class="card"><div class="card-header"><h3 class="card-title">Dry run</h3></div><div class="card-body"><p>{{ report.dry_counts.dry_run }} message(s) would have been sent; {{ report.dry_counts.skipped_no_consent }} guardian(s) skipped for no consent. Nothing was sent.</p></div></div>{% endif %}
   <div class="table-responsive"><table class="table table-sm table-bordered"><thead class="thead-light"><tr><th>Guardian</th><th>Kind</th><th>Mode</th><th>Status</th><th>Tries</th><th>Language</th><th>Message / error</th><th></th></tr></thead><tbody>
     {% for m in report.messages %}<tr><td>{{ m.guardian.full_name }}</td><td>{{ m.get_kind_display }}</td><td>{{ m.mode }}</td><td>{{ m.get_status_display }}</td><td>{{ m.attempts }}</td><td>{{ m.language }}</td>

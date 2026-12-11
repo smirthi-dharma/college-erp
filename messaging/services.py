@@ -1,4 +1,4 @@
-"""Running the WhatsApp messages (absence digest and fee reminders): start a run, send each message once, record what
+"""Running the WhatsApp messages (absence digest, fee reminders and marks alerts): start a run, send each message once, record what
 happened. Runs inside one college.
 
 Never-twice rests on three things: the unique (kind, date, mode) on DigestRun, the unique (kind, guardian, date, mode) on
@@ -15,7 +15,17 @@ from colleges.models import MessageRoute
 from main_app import whatsapp
 
 from . import digest, texts
-from .models import ABSENCE, FEES, CollegeSecret, DigestMessage, DigestRun, DigestSettings, UsageRate
+from .models import (
+    ABSENCE,
+    FEES,
+    MARKS,
+    CollegeSecret,
+    DigestMessage,
+    DigestRun,
+    DigestSettings,
+    MarksNotice,
+    UsageRate,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +35,7 @@ BUILD_TIMEOUT = datetime.timedelta(minutes=10)  # a run still "building" after t
 SENDING_TIMEOUT = datetime.timedelta(minutes=10)  # a message still "sending" after this is marked unknown
 REQUEUE_AFTER = datetime.timedelta(minutes=30)  # a queued message nobody picked up is handed to a worker again
 DEFAULT_CATEGORY = 'utility'  # Meta's category for these templates; the webhook corrects it from Meta's own report
-TEMPLATE_KEY = {ABSENCE: 'absence_digest', FEES: 'fee_reminder'}
+TEMPLATE_KEY = {ABSENCE: 'absence_digest', FEES: 'fee_reminder', MARKS: 'marks_alert'}
 TOKEN_SECRET = 'whatsapp_access_token'  # noqa: S105  # pragma: allowlist secret  (the name of the stored secret, not a secret)
 
 
@@ -51,6 +61,8 @@ def switches(settings, kind):
     """(on, dry run, send time) of one kind of message."""
     if kind == FEES:
         return settings.fee_enabled, settings.fee_dry_run, settings.fee_send_time
+    if kind == MARKS:
+        return settings.marks_enabled, settings.marks_dry_run, settings.marks_send_time
     return settings.enabled, settings.dry_run, settings.send_time
 
 
@@ -76,7 +88,7 @@ def start_run(now=None, ignore_time=False, kind=ABSENCE):
             return None, []
         run.started_at = now  # the builder died: resume (rows already written are kept, the unique key stops duplicates)
         run.save(update_fields=['started_at'])
-    builder = build_fee_messages if kind == FEES else build_messages
+    builder = {FEES: build_fee_messages, MARKS: build_marks_messages}.get(kind, build_messages)
     return run, builder(run, settings, now)
 
 
@@ -132,6 +144,38 @@ def build_fee_messages(run, settings, now):
             defaults={'run': run, 'language': language, 'params': params, 'status': status,
                       'rendered_text': texts.render(language, params, kind=key),
                       'template_name': whatsapp.template_name(key, language)})
+        if created and status == DigestMessage.QUEUED:
+            to_send.append(message.pk)
+    run.state, run.finished_at = DigestRun.DONE, timezone.now()
+    run.save()
+    return to_send
+
+
+def build_marks_messages(run, settings, now):
+    """Marks alerts (docs/MARKS_ALERTS_ACCEPTANCE.md): one message per guardian with each child's new or corrected marks.
+    What a message says is recorded per child and assessment (MarksNotice), only when the message is to be sent (or shown in
+    a dry run): a guardian without consent today is told later if they say yes in time (M8)."""
+    from . import marks
+    day, mode = run.date, run.mode
+    pending = marks.pending(day, settings.marks_lookback_days, mode)
+    by_guardian, run.unreachable_students = digest.guardians_for(pending, settings.primary_guardian_only)
+    college_name = getattr(connection.tenant, 'name', '')
+    to_send = []
+    for guardian, students in by_guardian.items():
+        language = digest.language_for(guardian, settings.default_language)
+        status = _status_for(guardian, mode)
+        params = marks.params_for(guardian, students, pending, college_name, language)
+        with transaction.atomic():  # a resumed run finds the guardian's message and writes no second set of notices
+            message, created = DigestMessage.objects.get_or_create(
+                kind=MARKS, guardian=guardian, digest_date=day, mode=mode,
+                defaults={'run': run, 'language': language, 'params': params, 'status': status,
+                          'rendered_text': texts.render(language, params, kind='marks_alert'),
+                          'template_name': whatsapp.template_name('marks_alert', language)})
+            if created and status in (DigestMessage.QUEUED, DigestMessage.DRY_RUN):
+                for student in students:
+                    for item in pending[student]:
+                        MarksNotice.objects.create(message=message, assessment=item.assessment, student=student, mode=mode,
+                                                   total=item.total, max_marks=item.max_marks, corrected=item.corrected)
         if created and status == DigestMessage.QUEUED:
             to_send.append(message.pk)
     run.state, run.finished_at = DigestRun.DONE, timezone.now()

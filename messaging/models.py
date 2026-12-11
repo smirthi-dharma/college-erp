@@ -1,4 +1,4 @@
-"""WhatsApp messages to guardians (per college, tenant schema): the absence digest and fee reminders.
+"""WhatsApp messages to guardians (per college, tenant schema): the absence digest, fee reminders and marks alerts.
 
 Both kinds share one log (DigestRun, DigestMessage, DeliveryEvent) and one sender; `kind` tells them apart. A guardian gets at
 most one message of each kind per day.
@@ -45,6 +45,13 @@ class DigestSettings(models.Model):
                                                       verbose_name='Overdue: remind every N days', help_text='Starting the day after the due date.')
     fee_max_overdue = models.PositiveSmallIntegerField(default=4, validators=[MaxValueValidator(10)],
                                                        verbose_name='Overdue: at most this many reminders')
+    # Marks alerts (docs/MARKS_ALERTS_ACCEPTANCE.md): their own switch and dry run, off by default.
+    marks_enabled = models.BooleanField(default=False, verbose_name='Marks alerts on')
+    marks_dry_run = models.BooleanField(default=True, verbose_name='Marks alerts in dry run (send nothing)')
+    marks_send_time = models.TimeField(default=datetime.time(18, 0), verbose_name='Marks alert time', help_text='India time (IST).')
+    marks_lookback_days = models.PositiveSmallIntegerField(
+        default=3, validators=[MinValueValidator(1), MaxValueValidator(14)], verbose_name='Marks locked or corrected in the last N days',
+        help_text='Older marks are never sent, so switching alerts on does not send a whole term.')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -101,8 +108,8 @@ class UsageRate(models.Model):
         return row.rate if row else Decimal('0')
 
 
-ABSENCE, FEES = 'absence', 'fee_reminder'
-KINDS = [(ABSENCE, 'Absence digest'), (FEES, 'Fee reminder')]
+ABSENCE, FEES, MARKS = 'absence', 'fee_reminder', 'marks_alert'
+KINDS = [(ABSENCE, 'Absence digest'), (FEES, 'Fee reminder'), (MARKS, 'Marks alert')]
 
 
 class DigestRun(models.Model):
@@ -207,3 +214,27 @@ class DeliveryEvent(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ImmutableEvent('Delivery events cannot be deleted.')
+
+
+class MarksNotice(models.Model):
+    """What a guardian's message said about one child's mark in one assessment (docs/MARKS_ALERTS_ACCEPTANCE.md, M7).
+
+    The newest live notice for (assessment, student) is what the parent was last told; a different total later is sent once as
+    a correction. Dry-run notices never count as told. Deleted with their message (retention, DPDP erasure)."""
+    message = models.ForeignKey(DigestMessage, on_delete=models.CASCADE, related_name='marks_notices')
+    assessment = models.ForeignKey('obe.Assessment', on_delete=models.CASCADE, related_name='+')
+    student = models.ForeignKey('main_app.Student', on_delete=models.CASCADE, related_name='+')
+    mode = models.CharField(max_length=8, choices=DigestRun.MODES)
+    total = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)  # None = absent
+    max_marks = models.DecimalField(max_digits=8, decimal_places=2)
+    corrected = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    audit_exempt = True
+
+    class Meta:
+        ordering = ['created_at', 'id']
+        indexes = [models.Index(fields=['assessment', 'student', 'mode'])]
+
+    def __str__(self):
+        return 'Marks notice #%s' % self.pk
