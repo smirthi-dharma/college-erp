@@ -24,5 +24,18 @@
   <ul>{% for b in dept_batches %}<li data-batch="{{ b.pk }}"><a href="{% url 'obe_batch' b.pk %}">{{ b }}</a></li>{% empty %}<li>No batches yet.</li>{% endfor %}</ul>
 </div></div>
 {% endif %}
+{% if iqac %}
+<div class="card" id="iqac-co-po"><div class="card-header"><h3 class="card-title">IQAC: the whole college</h3></div><div class="card-body">
+  <h5>Attainment rule per regulation (you can change it)</h5>
+  <ul>{% for r in iqac_regulations %}<li data-regulation="{{ r.pk }}"><a href="{% url 'obe_rules' r.pk %}">{{ r }}</a></li>{% empty %}<li>No regulations yet.</li>{% endfor %}</ul>
+  <h5>Every class (read only)</h5>
+  <table class="table table-bordered table-sm"><thead><tr><th>Subject</th><th>Section</th><th>Term</th><th>Teacher</th></tr></thead><tbody>
+  {% for o in iqac_offerings %}<tr data-offering="{{ o.pk }}"><td><a href="{% url 'obe_offering' o.pk %}">{{ o.subject.code }} {{ o.subject.name }}</a></td>
+    <td>{{ o.section }}</td><td>{{ o.term }}</td><td>{{ o.faculty }}</td></tr>
+  {% empty %}<tr><td colspan="4">No other classes.</td></tr>{% endfor %}</tbody></table>
+  <h5>PO attainment per batch</h5>
+  <ul>{% for b in iqac_batches %}<li data-batch="{{ b.pk }}"><a href="{% url 'obe_batch' b.pk %}">{{ b }}</a></li>{% empty %}<li>No batches yet.</li>{% endfor %}</ul>
+</div></div>
+{% endif %}
 </div></section>
 {% endblock content %}

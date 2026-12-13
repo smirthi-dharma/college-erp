@@ -15,6 +15,7 @@ from academics import hod
 from academics.models import Batch, Programme, Regulation, Subject, SubjectOffering
 from audit_trail.export import log_export
 from bulk_import.services import safe_cell
+from iqac import services as iqac
 from main_app.access import COLLEGE_ADMIN, MANAGEMENT, STAFF, role_required
 from main_app.models import Student
 
@@ -56,10 +57,11 @@ def _in_my_department(request, programme_id):
 
 def _offering(request, pk, write=False):
     """Admin and Management: any offering. A teacher: their own. A head of department may also read (never write) the
-    department's offerings taught by others (docs/HOD_ACCEPTANCE.md, H7)."""
+    department's offerings taught by others (docs/HOD_ACCEPTANCE.md, H7); an IQAC member may read every offering
+    (docs/IQAC_ACCEPTANCE.md, Q3)."""
     offering = get_object_or_404(SubjectOffering.objects.select_related('subject__programme', 'section__batch', 'term', 'faculty__admin'), pk=pk)
     if request.user.user_type == STAFF and not _own(request, offering):
-        if write or not _in_my_department(request, offering.section.batch.programme_id):
+        if write or not (iqac.is_member(request.user) or _in_my_department(request, offering.section.batch.programme_id)):
             raise PermissionDenied('This offering is taught by another teacher.')
     return offering
 
@@ -94,6 +96,13 @@ def obe_home(request):
                 'dept_subjects': hod.subjects(department).select_related('programme').annotate(n=Count('course_outcomes'))
                 .order_by('programme__code', 'semester', 'code'),
                 'dept_batches': hod.batches(department).select_related('programme').order_by('programme__code', '-start_year')})
+        if iqac.is_member(request.user):
+            context.update({
+                'iqac': True,
+                'iqac_offerings': offerings.exclude(faculty__admin=request.user).select_related('faculty__admin')
+                .order_by('section__batch__programme__code', 'subject__code'),
+                'iqac_batches': Batch.objects.select_related('programme').order_by('programme__code', '-start_year'),
+                'iqac_regulations': Regulation.objects.select_related('programme').order_by('programme__code', 'name')})
         return render(request, 'obe/home_staff.html', context)
     regulations = [(r, rule_for(r.pk), REFERENCE['po_sets'][po_set_for(r.pk)]['framework']) for r in Regulation.objects.select_related('programme')]
     subjects = Subject.objects.select_related('programme').annotate(n=Count('course_outcomes')).order_by('programme__code', 'semester', 'code')
@@ -105,7 +114,8 @@ def obe_home(request):
 
 # --- rules and outcomes (college admin) ------------------------------------------------------------------------------
 
-@admin_only
+@teachers
+@iqac.require_admin_or_member  # the IQAC owns attainment targets (docs/IQAC_ACCEPTANCE.md, Q4)
 def obe_rules(request, regulation_id):
     regulation = get_object_or_404(Regulation, pk=regulation_id)
     current = rule_for(regulation.pk)
@@ -446,9 +456,9 @@ def obe_unlock(request, pk):
 # --- batch (programme) attainment -------------------------------------------------------------------------------------
 
 def _batch(request, batch_id):
-    """Admin and Management: any batch. A head of department: the department's batches only."""
+    """Admin, Management and IQAC members: any batch. A head of department: the department's batches only."""
     batch = get_object_or_404(Batch.objects.select_related('programme', 'regulation'), pk=batch_id)
-    if request.user.user_type == STAFF and not _in_my_department(request, batch.programme_id):
+    if request.user.user_type == STAFF and not (iqac.is_member(request.user) or _in_my_department(request, batch.programme_id)):
         raise PermissionDenied('Batch attainment is for the college admin, Management and the head of department.')
     return batch
 
