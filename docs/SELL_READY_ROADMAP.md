@@ -57,7 +57,7 @@ reports for its IQAC, and we can support it without touching the database by han
 7. Fee reminders and marks alerts on WhatsApp (pilot 7b): **built** (fee reminders 2026-11-30, marks alerts 2026-12-11, `docs/MARKS_ALERTS_ACCEPTANCE.md`); Meta template approval pending.
 8. Internal exams: question-wise marks entry (shared with CO-PO), result publishing for internals.
 9. NAAC/AQAR and NIRF data exports from data already held. NAAC AQAR data pack **built** 2026-12-11 (`docs/NAAC_ACCEPTANCE.md`); NIRF not yet.
-10. HoD scope: **built** 2026-12-08 (`feat/hod-scope`, `docs/HOD_ACCEPTANCE.md`: a head is a teacher named on the department). IQAC coordinator role: not built.
+10. HoD scope: **built** 2026-12-08 (`feat/hod-scope`, `docs/HOD_ACCEPTANCE.md`: a head is a teacher named on the department). IQAC coordinator role: **built** 2026-12-13 (`feat/iqac-role`, `docs/IQAC_ACCEPTANCE.md`: teachers the college admin ticks as IQAC members get the NAAC data pack, CO-PO of every class and batch, and the attainment rules).
 11. Timetable and holidays (also makes "sections not marked" accurate).
 12. Certificates: bonafide, TC, ID card PDFs. Bonafide and TC **built** 2026-12-11 (`docs/CERTIFICATES_ACCEPTANCE.md`); ID cards not yet.
 

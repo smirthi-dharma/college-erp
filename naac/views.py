@@ -7,14 +7,16 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from audit_trail.export import log_export
-from main_app.access import COLLEGE_ADMIN, MANAGEMENT, role_required
+from iqac.services import admin_or_member, require_admin_or_member
+from main_app.access import COLLEGE_ADMIN, MANAGEMENT, STAFF, role_required
 
 from . import frameworks, services, workbook
 from .forms import FiguresForm
 
 XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-can_look = role_required(COLLEGE_ADMIN, MANAGEMENT, strict=True)
-admin_only = role_required(COLLEGE_ADMIN, strict=True)
+# A teacher passes only as an IQAC member (docs/IQAC_ACCEPTANCE.md, Q2): look, download and type the figures, like the admin.
+can_look = role_required(COLLEGE_ADMIN, MANAGEMENT, STAFF, strict=True)
+can_type = role_required(COLLEGE_ADMIN, STAFF, strict=True)
 
 
 def _year(request, choices):
@@ -32,11 +34,12 @@ def _page(request, year, choices, form, status=200):
     facts = services.facts(year)
     return render(request, 'naac/home.html', {
         'page_title': 'NAAC data pack', 'year': year, 'years': choices, 'framework': frameworks.CURRENT,
-        'summary': frameworks.summary(facts), 'form': form, 'can_type': request.user.user_type == COLLEGE_ADMIN,
+        'summary': frameworks.summary(facts), 'form': form, 'can_type': admin_or_member(request.user),
     }, status=status)
 
 
 @can_look
+@require_admin_or_member
 @require_GET
 def naac_home(request):
     choices = services.years(timezone.localdate())
@@ -44,7 +47,8 @@ def naac_home(request):
     return _page(request, year, choices, FiguresForm(initial=FiguresForm.initial_for(services.figures(year))))
 
 
-@admin_only
+@can_type
+@require_admin_or_member
 @require_POST
 def naac_figures(request):
     choices = services.years(timezone.localdate())
@@ -59,6 +63,7 @@ def naac_figures(request):
 
 
 @can_look
+@require_admin_or_member
 @require_GET
 def naac_export(request):
     choices = services.years(timezone.localdate())

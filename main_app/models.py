@@ -112,6 +112,8 @@ class Staff(models.Model):
     department = models.ForeignKey('academics.Department', on_delete=models.PROTECT, null=True, blank=True)
     employee_id = models.CharField(max_length=30, null=True, blank=True)  # trimmed, unique ignoring case
     admin = models.OneToOneField(CustomUser, on_delete=models.CASCADE)
+    # Named by the college admin on /iqac/members/ (docs/IQAC_ACCEPTANCE.md): keeps every teacher right and adds the IQAC pages.
+    iqac_member = models.BooleanField(default=False)
 
     class Meta:
         constraints = [models.UniqueConstraint(Lower('employee_id'), name='uniq_staff_employee_id_ci')]

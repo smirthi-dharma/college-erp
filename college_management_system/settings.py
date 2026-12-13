@@ -81,6 +81,7 @@ TENANT_APPS = [
     'invitations.apps.InvitationsConfig',
     'naac.apps.NaacConfig',
     'certificates.apps.CertificatesConfig',
+    'iqac.apps.IqacConfig',  # no models: the IQAC members page (the flag is on Staff)
     'audit_trail',
     'axes',
     'django_otp',
@@ -134,6 +135,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'academics.hod.context',
+                'iqac.services.context',
             ],
         },
     },
