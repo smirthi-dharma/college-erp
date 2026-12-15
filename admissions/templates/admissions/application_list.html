@@ -1,0 +1,78 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}Admissions{% endblock page_title %}
+{% block content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+      <div>
+        <h1 class="h3 mb-1">Admissions</h1>
+        <p class="text-muted mb-0">Review applicants, track decisions, and enroll accepted students.</p>
+      </div>
+      <div class="mt-2 mt-md-0">
+        <a class="btn btn-outline-secondary mr-2" href="{% url 'admission_cycle_list' %}">Admission cycles</a>
+        <a class="btn btn-primary" href="{% url 'admission_application_create' %}">Add applicant</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2 class="card-title mb-0">Applications</h2></div>
+      <div class="card-body">
+        <form method="get" class="row align-items-end mb-3" role="search">
+          <div class="col-md-4 mb-2">
+            <label for="id_q">Search</label>
+            {{ filters.q }}
+          </div>
+          <div class="col-md-2 mb-2">
+            <label for="id_cycle">Cycle</label>
+            {{ filters.cycle }}
+          </div>
+          <div class="col-md-2 mb-2">
+            <label for="id_programme">Programme</label>
+            {{ filters.programme }}
+          </div>
+          <div class="col-md-2 mb-2">
+            <label for="id_status">Status</label>
+            {{ filters.status }}
+          </div>
+          <div class="col-md-2 mb-2 d-flex">
+            <button class="btn btn-primary mr-2" type="submit">Filter</button>
+            <a class="btn btn-outline-secondary" href="{% url 'admission_application_list' %}">Reset</a>
+          </div>
+        </form>
+
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr><th>Application</th><th>Applicant</th><th>Programme</th><th>Cycle</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for application in page_obj %}
+              <tr>
+                <td><a href="{% url 'admission_application_detail' application.pk %}">{{ application.application_number }}</a></td>
+                <td>{{ application.applicant_name }}<br><small class="text-muted">{{ application.email }}</small></td>
+                <td>{{ application.cycle.programme.name }}</td>
+                <td>{{ application.cycle.name }}</td>
+                <td><span class="badge badge-light">{{ application.get_status_display }}</span></td>
+                <td class="text-right"><a class="btn btn-sm btn-outline-primary" href="{% url 'admission_application_detail' application.pk %}">Open</a></td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No applications match these filters.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <nav aria-label="Application pages">
+          <ul class="pagination justify-content-end mb-0">
+            {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ filters.data.q|urlencode }}&cycle={{ filters.data.cycle }}&programme={{ filters.data.programme }}&status={{ filters.data.status }}">Previous</a></li>{% endif %}
+            <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ filters.data.q|urlencode }}&cycle={{ filters.data.cycle }}&programme={{ filters.data.programme }}&status={{ filters.data.status }}">Next</a></li>{% endif %}
+          </ul>
+        </nav>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock content %}

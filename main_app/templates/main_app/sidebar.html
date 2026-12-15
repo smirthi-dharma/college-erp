@@ -55,6 +55,14 @@
         </div>
 
         <div class="nav-item">
+            {% url 'admission_application_list' as admission_application_list %}
+            <a href="{{ admission_application_list }}" class="nav-link {% if 'admissions' in request.path %}active{% endif %}">
+                <i class="nav-icon fas fa-user-plus"></i>
+                <span class="nav-text">Admissions</span>
+            </a>
+        </div>
+
+        <div class="nav-item">
             {% url 'import_home' as import_home %}
             <a href="{{ import_home }}" class="nav-link {% if 'import' in request.path %}active{% endif %}">
                 <i class="nav-icon fas fa-file-excel"></i>
