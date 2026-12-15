@@ -70,6 +70,7 @@ TENANT_APPS = [
     'django.contrib.messages',
     'main_app.apps.MainAppConfig',
     'academics.apps.AcademicsConfig',
+    'admissions.apps.AdmissionsConfig',
     'bulk_import.apps.BulkImportConfig',
     'attendance.apps.AttendanceConfig',
     'student360.apps.Student360Config',
@@ -82,7 +83,7 @@ TENANT_APPS = [
 ]
 
 # Models of these apps are recorded in the audit log (audit_trail).
-AUDIT_APPS = ['main_app', 'academics', 'bulk_import', 'attendance', 'messaging']
+AUDIT_APPS = ['main_app', 'academics', 'admissions', 'bulk_import', 'attendance', 'messaging']
 
 INSTALLED_APPS = list(SHARED_APPS) + [a for a in TENANT_APPS if a not in SHARED_APPS]
 

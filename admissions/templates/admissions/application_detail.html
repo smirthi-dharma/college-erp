@@ -1,0 +1,101 @@
+{% extends 'main_app/base.html' %}
+{% block page_title %}{{ page_title }}{% endblock page_title %}
+{% block content %}
+<section class="content"><div class="container-fluid">
+  <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+    <div><a class="small text-muted" href="{% url 'admission_application_list' %}">Admissions</a><h1 class="h3 mb-1">{{ application.application_number }}</h1><span class="badge badge-light">{{ application.get_status_display }}</span></div>
+    <div class="mt-2 mt-md-0">{% if application.status == 'submitted' or application.status == 'under_review' %}<a class="btn btn-outline-primary" href="{% url 'admission_application_edit' application.pk %}">Edit applicant</a>{% endif %}</div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-7">
+      <div class="card"><div class="card-header"><h2 class="h5 mb-0">Applicant details</h2></div><div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Name</dt><dd class="col-sm-8">{{ application.applicant_name }}</dd>
+          <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{{ application.email }}</dd>
+          <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">{{ application.phone }}</dd>
+          <dt class="col-sm-4">Date of birth</dt><dd class="col-sm-8">{{ application.date_of_birth }}</dd>
+          <dt class="col-sm-4">Address</dt><dd class="col-sm-8">{{ application.address|linebreaksbr }}</dd>
+          <dt class="col-sm-4">Qualification</dt><dd class="col-sm-8">{{ application.previous_qualification|default:'—' }}</dd>
+          <dt class="col-sm-4">Previous institution</dt><dd class="col-sm-8">{{ application.previous_institution|default:'—' }}</dd>
+          <dt class="col-sm-4">Previous result</dt><dd class="col-sm-8">{{ application.previous_result|default:'—' }}</dd>
+        </dl>
+      </div></div>
+
+      <div class="card"><div class="card-header"><h2 class="h5 mb-0">Documents</h2></div><div class="card-body">
+        <div class="table-responsive"><table class="table table-sm">
+          <thead><tr><th>Document</th><th>Review</th><th>Note</th><th></th></tr></thead>
+          <tbody>
+            {% for document in documents %}
+            <tr>
+              <td>{{ document.get_document_type_display }}</td>
+              <td>{{ document.get_review_status_display }}</td>
+              <td>{{ document.review_note|default:'—' }}</td>
+              <td class="text-right"><a class="btn btn-sm btn-outline-secondary" href="{% url 'admission_document_download' document.pk %}">Download</a></td>
+            </tr>
+            {% if document.review_status == 'pending' %}
+            <tr><td colspan="4">
+              <form method="post" action="{% url 'admission_document_review' document.pk %}" class="form-inline">{% csrf_token %}
+                <label class="sr-only" for="review-status-{{ document.pk }}">Review result</label>
+                <select class="form-control form-control-sm mr-2" name="review_status" id="review-status-{{ document.pk }}"><option value="verified">Verified</option><option value="rejected">Needs replacement</option></select>
+                <label class="sr-only" for="review-note-{{ document.pk }}">Review note</label>
+                <input class="form-control form-control-sm mr-2" type="text" name="review_note" id="review-note-{{ document.pk }}" maxlength="300" placeholder="Required when requesting a replacement">
+                <button class="btn btn-sm btn-primary" type="submit">Save review</button>
+              </form>
+            </td></tr>
+            {% endif %}
+            {% empty %}<tr><td colspan="4" class="text-muted">No documents have been uploaded.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+        {% if application.status != 'enrolled' and application.status != 'rejected' and application.status != 'withdrawn' %}
+        <form method="post" enctype="multipart/form-data" action="{% url 'admission_document_upload' application.pk %}" class="border-top pt-3">{% csrf_token %}
+          <h3 class="h6">Add a document</h3>
+          <div class="form-row align-items-end"><div class="form-group col-md-4"><label for="id_document_type">Document type</label>{{ document_form.document_type }}</div><div class="form-group col-md-6"><label for="id_file">PDF or image, up to 5 MB</label>{{ document_form.file }}</div><div class="form-group col-md-2"><button class="btn btn-outline-primary btn-block" type="submit">Upload</button></div></div>
+        </form>
+        {% endif %}
+      </div></div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card"><div class="card-header"><h2 class="h5 mb-0">Programme and cycle</h2></div><div class="card-body">
+        <p class="mb-1"><strong>Programme</strong></p><p>{{ application.cycle.programme.name }}</p>
+        <p class="mb-1"><strong>Cycle</strong></p><p class="mb-1">{{ application.cycle.name }}</p>
+        <p class="mb-0 text-muted">Submitted {{ application.created_at|date:'N j, Y, P' }}</p>
+      </div></div>
+
+      {% if application.status == 'submitted' or application.status == 'under_review' %}
+      <div class="card"><div class="card-header"><h2 class="h5 mb-0">Review notes</h2></div><form method="post" action="{% url 'admission_application_review' application.pk %}" class="card-body">{% csrf_token %}
+        {{ review_form.review_notes }}{% for error in review_form.review_notes.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        <button class="btn btn-outline-primary mt-2" type="submit">Save notes</button>
+      </form></div>
+      {% elif application.review_notes %}
+      <div class="card"><div class="card-header"><h2 class="h5 mb-0">Review notes</h2></div><div class="card-body">{{ application.review_notes|linebreaksbr }}</div></div>
+      {% endif %}
+
+      {% if transition_form.fields.status.choices %}
+      <div class="card"><div class="card-header"><h2 class="h5 mb-0">Next step</h2></div><div class="card-body">
+        <div class="d-flex flex-wrap">
+          {% for value, label in transition_form.fields.status.choices %}
+          <form method="post" action="{% url 'admission_application_transition' application.pk %}" class="mr-2 mb-2">{% csrf_token %}<input type="hidden" name="status" value="{{ value }}"><button class="btn btn-sm btn-outline-primary" type="submit">{{ label }}</button></form>
+          {% endfor %}
+        </div>
+      </div></div>
+      {% endif %}
+
+      {% if application.status == 'accepted' and not application.enrolled_student %}
+      <div class="card card-outline card-success"><div class="card-header"><h2 class="h5 mb-0">Enroll student</h2></div><form method="post" action="{% url 'admission_application_enroll' application.pk %}" class="card-body">{% csrf_token %}
+        <p class="small text-muted">Choose a section and assign the college roll number. The account is created with a random password that is never shown here.</p>
+        {% for field in enrollment_form %}<div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
+        <button class="btn btn-success" type="submit">Enroll applicant</button>
+      </form></div>
+      {% elif application.enrolled_student %}
+      <div class="card"><div class="card-header"><h2 class="h5 mb-0">Enrolled student</h2></div><div class="card-body">
+        <p class="mb-1"><strong>{{ application.enrolled_student.admin.get_full_name }}</strong></p>
+        <p class="mb-1">Roll number: {{ application.enrolled_student.roll_number|default:'Not assigned' }}</p>
+        <p class="mb-0">Section: {{ application.enrolled_student.section|default:'Not assigned' }}</p>
+      </div></div>
+      {% endif %}
+    </div>
+  </div>
+</div></section>
+{% endblock content %}
