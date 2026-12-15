@@ -24,6 +24,7 @@ from main_app.access import public_view
 urlpatterns = [
     path("", include('main_app.urls')),
     path("", include('academics.urls')),
+    path("", include('timetable.urls')),
     path("", include('bulk_import.urls')),
     path("", include('attendance.urls')),
     path("", include('student360.urls')),

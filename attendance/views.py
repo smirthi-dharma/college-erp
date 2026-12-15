@@ -13,6 +13,7 @@ from academics.models import Regulation, Section, SubjectOffering
 from bulk_import.services import safe_cell
 from main_app.access import COLLEGE_ADMIN, MANAGEMENT, STAFF, STUDENT, role_required
 from main_app.models import Attendance, AttendanceReport, Student
+from timetable.models import TimetableSlot
 
 from . import services
 from .forms import CondonationForm, RuleForm, SubstituteForm
@@ -49,15 +50,25 @@ def attendance_home(request):
     day = _date(request.GET.get('date'), today)
     offerings = SubjectOffering.objects.select_related('subject', 'section__batch', 'term').filter(
         term__start_date__lte=day, term__end_date__gte=day)
+    timetable_configured = TimetableSlot.objects.exists()
+    scheduled = TimetableSlot.objects.filter(
+        weekday=day.weekday(), offering__term__start_date__lte=day, offering__term__end_date__gte=day
+    ).select_related('offering__subject', 'offering__section__batch', 'offering__term')
     if request.user.user_type == STAFF:
-        mine = offerings.filter(faculty__admin=request.user)
+        scheduled = scheduled.filter(offering__faculty__admin=request.user)
+    scheduled_classes = [(slot.offering, slot.period, False) for slot in scheduled]
+    if request.user.user_type == STAFF:
         covering = SubstituteAssignment.objects.filter(date=day, substitute__admin=request.user).select_related(
             'offering__subject', 'offering__section__batch')
         regular_blocked = {(a.offering_id, a.period) for a in SubstituteAssignment.objects.filter(date=day)}
-        classes = [(o, 1, False) for o in mine if (o.pk, 1) not in regular_blocked]
+        if timetable_configured:
+            classes = [entry for entry in scheduled_classes if (entry[0].pk, entry[1]) not in regular_blocked]
+        else:
+            mine = offerings.filter(faculty__admin=request.user)
+            classes = [(o, 1, False) for o in mine if (o.pk, 1) not in regular_blocked]
         classes += [(a.offering, a.period, True) for a in covering]
     else:
-        classes = [(o, 1, False) for o in offerings]
+        classes = scheduled_classes if timetable_configured else [(o, 1, False) for o in offerings]
     return render(request, 'attendance/home.html', {'classes': classes, 'day': day, 'today': today, 'page_title': 'Take attendance'})
 
 
