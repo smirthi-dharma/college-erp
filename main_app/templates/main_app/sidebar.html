@@ -55,6 +55,14 @@
         </div>
 
         <div class="nav-item">
+            {% url 'timetable_home' as timetable_home %}
+            <a href="{{ timetable_home }}" class="nav-link {% if 'timetable' in request.path %}active{% endif %}">
+                <i class="nav-icon fas fa-calendar-alt"></i>
+                <span class="nav-text">Timetable</span>
+            </a>
+        </div>
+
+        <div class="nav-item">
             {% url 'import_home' as import_home %}
             <a href="{{ import_home }}" class="nav-link {% if 'import' in request.path %}active{% endif %}">
                 <i class="nav-icon fas fa-file-excel"></i>
@@ -203,6 +211,14 @@
                 <span class="nav-text">Take Attendance</span>
             </a>
         </div>
+
+        <div class="nav-item">
+            {% url 'timetable_home' as timetable_home %}
+            <a href="{{ timetable_home }}" class="nav-link {% if 'timetable' in request.path %}active{% endif %}">
+                <i class="nav-icon fas fa-calendar-alt"></i>
+                <span class="nav-text">My timetable</span>
+            </a>
+        </div>
     {% elif user.user_type == '5' %}
         <h6 class="nav-section-title">Main</h6>
         <div class="nav-item">
@@ -217,6 +233,10 @@
         <div class="nav-item">
             {% url 'shortage_report' as shortage_report %}
             <a href="{{ shortage_report }}" class="nav-link {% if shortage_report == request.path %}active{% endif %}"><i class="nav-icon fas fa-exclamation-triangle"></i><span class="nav-text">Attendance shortage</span></a>
+        </div>
+        <div class="nav-item">
+            {% url 'timetable_home' as timetable_home %}
+            <a href="{{ timetable_home }}" class="nav-link {% if 'timetable' in request.path %}active{% endif %}"><i class="nav-icon fas fa-calendar-alt"></i><span class="nav-text">Timetable</span></a>
         </div>
     {% else %}
         <!-- Student Navigation -->
@@ -243,6 +263,11 @@
         <div class="nav-item">
             {% url 'my_attendance' as my_attendance %}
             <a href="{{ my_attendance }}" class="nav-link {% if my_attendance == request.path %}active{% endif %}"><i class="nav-icon fas fa-percentage"></i><span class="nav-text">Attendance summary</span></a>
+        </div>
+
+        <div class="nav-item">
+            {% url 'timetable_home' as timetable_home %}
+            <a href="{{ timetable_home }}" class="nav-link {% if 'timetable' in request.path %}active{% endif %}"><i class="nav-icon fas fa-calendar-alt"></i><span class="nav-text">My timetable</span></a>
         </div>
 
         <div class="nav-item">
